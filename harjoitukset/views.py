@@ -40,7 +40,7 @@ from .models import (
     Vuoro,
     Vuoronvaihto,
 )
-from .valinta import ISTUNTO_AVAIN
+from .valinta import AKTIIVINEN_AVAIN, ISTUNTO_AVAIN
 
 
 def lista(request):
@@ -54,6 +54,7 @@ def lista(request):
 @require_POST
 def poistu(request):
     request.session.pop(ISTUNTO_AVAIN, None)
+    request.session.pop(AKTIIVINEN_AVAIN, None)
     messages.info(request, "Poistuit harjoituksesta. Valitse harjoitus.")
     return redirect("harjoitukset:lista")
 
@@ -76,7 +77,13 @@ def harjoitus(request, tunnus):
     return render(
         request,
         "harjoitukset/harjoitus.html",
-        {"harjoitus": h, "asemat": asemat, "voi_muokata": h.voi_muokata(request.user), "edelliset": edelliset},
+        {
+            "harjoitus": h,
+            "asemat": asemat,
+            "voi_muokata": h.voi_muokata(request.user),
+            "edelliset": edelliset,
+            "omat_asemat": [a for a in asemat if a.voi_kirjata(request.user)],
+        },
     )
 
 
@@ -323,17 +330,20 @@ def vuoronvaihto(request, tunnus, pk):
         kohdat = [
             {"teksti": k.teksti, "ok": bool(d.get(f"kohta_{k.pk}")), "huom": d.get(f"huom_{k.pk}", "")}
             for k in lomake.kohdat
-        ] if vanha else []
+        ]
         vaihto = Vuoronvaihto.objects.create(
             asema=a, aika=d["aika"], luovutettu_vuoro=vanha, uusi_vuoro=uusi, kohdat=kohdat,
             siirtyvat_tiedot=d["siirtyvat_tiedot"], kirjaaja=request.user,
         )
     puuttuu = len(vaihto.tarkistamatta)
-    teksti = f"Vuoro vaihdettu: {uusi.nimi} päivystää {d['aika']:%H:%M}Z alkaen."
+    teksti = f"{'Vuoro vaihdettu' if vanha else 'Vuoro aloitettu'}: {uusi.nimi} päivystää {d['aika']:%H:%M}Z alkaen."
     if puuttuu:
         messages.warning(request, f"{teksti} Tarkistuslistasta jäi {puuttuu} kohtaa kuittaamatta.")
     else:
         messages.success(request, teksti)
+    seuraava = request.POST.get("seuraava", "")
+    if seuraava.startswith("/") and not seuraava.startswith("//"):
+        return redirect(seuraava)
     return redirect(f"{a.get_absolute_url()}#vuorot")
 
 

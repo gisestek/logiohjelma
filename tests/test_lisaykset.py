@@ -158,3 +158,41 @@ class LisaysTestit(TestCase):
         r = self.client.get("/tiedotteet/testi/")
         self.assertContains(r, "Luettu 1/1")  # Bravon tiedote: opb kuittasi
         self.assertContains(r, "Luettu 1/3")  # kaikille: vain lähettäjä
+
+
+@override_settings(OTP_PAKOLLINEN=False, MEDIA_ROOT=Path(TMP))
+class OperointiTestit(TestCase):
+    def setUp(self):
+        self.h, self.a, self.b, self.johtaja, self.op_a, self.op_b = perusta()
+        self.client.post("/tili/kirjaudu/", {"tunnus": "opa", "salasana": "salasana-123456"})
+
+    def test_operointitila(self):
+        # Toisen aseman operointi ei onnistu
+        self.assertEqual(self.client.post(f"/operointi/aloita/{self.b.pk}/").status_code, 403)
+        self.client.post(f"/operointi/aloita/{self.a.pk}/")
+        self.assertRedirects(self.client.get("/"), "/operointi/", fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/h/testi/kirjaa/"), "/operointi/", fetch_redirect_response=False)
+        r = self.client.get("/operointi/")
+        self.assertContains(r, "ALFA · OH2AAA")
+        self.assertContains(r, "Tarkistuslista")  # näkyy myös ensimmäisen vuoron aloituksessa
+        self.assertNotContains(r, ">Asemat<")
+        # Kirjaus menee aina aktiiviselle asemalle, vaikka lomakkeella yritettäisiin toista
+        self.client.post("/operointi/", {
+            "asema": self.b.pk, "aika_alku": "2027-03-14T08:00:00", "vasta_kutsu": "OH8BBB",
+            "taajuus_mhz": "3.6", "lahetelaji": "SSB", "tulos": "onnistui",
+        })
+        from loki.models import Yhteys
+
+        self.assertEqual(Yhteys.objects.count(), 0)
+        self.client.post("/operointi/", {
+            "asema": self.a.pk, "aika_alku": "2027-03-14T08:00:00", "vasta_kutsu": "OH8BBB",
+            "taajuus_mhz": "3.6", "lahetelaji": "SSB", "tulos": "onnistui",
+        })
+        self.assertEqual(Yhteys.objects.get().asema, self.a)
+        self.assertRedirects(self.client.get("/h/testi/loki/"), f"/h/testi/loki/?asema={self.a.pk}", fetch_redirect_response=False)
+        self.client.post("/operointi/lopeta/")
+        self.assertRedirects(self.client.get("/"), "/h/testi/loki/", fetch_redirect_response=False)
+
+    def test_vuoron_aloitus_tallentaa_tarkistuslistan(self):
+        self.client.post(f"/harjoitukset/testi/asemat/{self.a.pk}/vuoronvaihto/", {"aika": "2027-03-14T08:00", "paivystaja": self.op_a.pk})
+        self.assertEqual(len(Vuoronvaihto.objects.get().kohdat), len(Tarkistuskohta.OLETUKSET))

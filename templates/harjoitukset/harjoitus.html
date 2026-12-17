@@ -11,6 +11,15 @@
 {% endblock %}
 {% block sisalto %}
 <h1>{% if harjoitus.kuvake %}<img class="kuvake" style="width:44px;height:44px" src="{{ harjoitus.kuvake.url }}" alt="">{% endif %}{{ harjoitus.nimi }}</h1>
+{% if omat_asemat %}
+<div class="kortti">
+  <h2 style="margin-top:0">Aloita operointi</h2>
+  <p class="heikko">Operointitilassa näet vain aseman kirjauksen, lokin, kartan, viestiperusteet ja tiedotteet. Takaisin harjoituksen tietoihin pääset yläpalkista.</p>
+  <div class="toiminnot">
+  {% for a in omat_asemat %}<form method="post" action="{% url 'loki:operointi_aloita' a.pk %}" class="inline">{% csrf_token %}<button>{{ a.tunnus }}{% if a.kutsut %} · {{ a.paakutsu }}{% endif %}</button></form>{% endfor %}
+  </div>
+</div>
+{% endif %}
 <div class="kortti">
   <p><b>Aika (UTC):</b> {{ harjoitus.alku|date:"Y-m-d H:i"|default:"?" }} – {{ harjoitus.loppu|date:"Y-m-d H:i"|default:"?" }}
   {% if harjoitus.edellinen %}<br><b>Edellinen harjoitus:</b> <a href="{{ harjoitus.edellinen.get_absolute_url }}">{{ harjoitus.edellinen }}</a>{% endif %}

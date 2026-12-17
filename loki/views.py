@@ -70,8 +70,10 @@ def _suodata(request, harjoitus):
 
 def etusivu(request):
     """Ohjaa valittuun harjoitukseen. Valinta säilyy, kunnes käyttäjä poistuu harjoituksesta asetuksista."""
-    from harjoitukset.valinta import valittu
+    from harjoitukset.valinta import aktiivinen, valittu
 
+    if aktiivinen(request):
+        return redirect("loki:operointi")
     h = valittu(request)
     if h:
         return redirect("loki:loki", tunnus=h.tunnus)
@@ -80,6 +82,12 @@ def etusivu(request):
 
 def loki(request, tunnus):
     h = _harjoitus(tunnus)
+    from harjoitukset.valinta import aktiivinen
+
+    a = aktiivinen(request)
+    if a and a.harjoitus_id == h.pk and not request.GET:
+        # Operointitilassa näytetään oletuksena oman aseman loki
+        return redirect(f"{request.path}?asema={a.pk}")
     lomake, yhteydet = _suodata(request, h)
     sivu = Paginator(yhteydet, 100).get_page(request.GET.get("sivu"))
     kysely = request.GET.copy()
@@ -103,6 +111,10 @@ def _tallenna(request, lomake, toiminto):
 
 
 def kirjaa(request, tunnus):
+    from harjoitukset.valinta import aktiivinen
+
+    if aktiivinen(request):
+        return redirect("loki:operointi")
     h = _harjoitus(tunnus)
     lomake = YhteysLomake(request.POST or None, kayttaja=request.user, harjoitus=h)
     if not lomake.fields["asema"].queryset.exists():
@@ -121,6 +133,67 @@ def kirjaa(request, tunnus):
             if request.GET.get(param):
                 lomake.initial[kentta] = request.GET[param]
     return render(request, "loki/kirjaa.html", _lomakekonteksti(h, lomake))
+
+
+# --- Operointitila --------------------------------------------------------------------
+
+@require_POST
+def operointi_aloita(request, asema_pk):
+    from harjoitukset.models import Asema
+    from harjoitukset.valinta import AKTIIVINEN_AVAIN, ISTUNTO_AVAIN
+
+    a = get_object_or_404(Asema.objects.select_related("harjoitus"), pk=asema_pk)
+    if not a.voi_kirjata(request.user):
+        raise PermissionDenied
+    request.session[ISTUNTO_AVAIN] = a.harjoitus.tunnus
+    request.session[AKTIIVINEN_AVAIN] = a.pk
+    return redirect("loki:operointi")
+
+
+@require_POST
+def operointi_lopeta(request):
+    from harjoitukset.valinta import AKTIIVINEN_AVAIN, aktiivinen
+
+    a = aktiivinen(request)
+    request.session.pop(AKTIIVINEN_AVAIN, None)
+    if a:
+        return redirect(a.harjoitus)
+    return redirect("harjoitukset:lista")
+
+
+def operointi(request):
+    """Operointitila: kirjaus, päivystäjä ja vuoronvaihto, tiedotteet ja oman aseman viimeisimmät kirjaukset."""
+    from harjoitukset.valinta import aktiivinen
+    from harjoitukset.views import _vaihtolomake
+    from tiedotteet.models import Tiedote
+
+    a = aktiivinen(request)
+    if a is None:
+        messages.info(request, "Valitse asema, jolla operoit.")
+        return redirect("harjoitukset:lista")
+    h = a.harjoitus
+    lomake = YhteysLomake(request.POST or None, kayttaja=request.user, harjoitus=h, lukittu_asema=a)
+    if request.method == "POST" and lomake.is_valid():
+        y = _tallenna(request, lomake, "luonti")
+        tila = " Vahvistettu vasta-aseman kirjauksella." if y.pari_id else ""
+        messages.success(request, f"Kirjattu: {y.vasta_kutsu} {y.kaista} {y.lahetelaji}, {y.get_tulos_display()}.{tila}")
+        return redirect(f"{request.path}?taajuus={y.taajuus_mhz or ''}&laji={y.lahetelaji}&teho={y.teho_w or ''}")
+    if request.method == "GET":
+        for kentta, param in (("taajuus_mhz", "taajuus"), ("lahetelaji", "laji"), ("teho_w", "teho")):
+            if request.GET.get(param):
+                lomake.initial[kentta] = request.GET[param]
+    konteksti = _lomakekonteksti(h, lomake)
+    konteksti.update(
+        {
+            "asema": a,
+            "viimeisimmat": _yhteydet(h).filter(Q(asema=a) | Q(vasta_asema=a))[:15],
+            "nykyinen_vuoro": a.vuorot.filter(loppu__isnull=True).select_related("paivystaja").first(),
+            "viimeisin_vaihto": a.vuoronvaihdot.first(),
+            "vaihtolomake": _vaihtolomake(a),
+            "lukemattomat": Tiedote.lukemattomat(request.user, h)[:10],
+        }
+    )
+    return render(request, "loki/operointi.html", konteksti)
 
 
 def _lomakekonteksti(h, lomake, yhteys=None):

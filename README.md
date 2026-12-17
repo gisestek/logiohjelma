@@ -24,6 +24,8 @@ Suunnitelma ja tietomalli: [docs/ARKKITEHTUURI.md](docs/ARKKITEHTUURI.md). Asema
 - Päivystysvuorot ja vuoronvaihto: ponnahdusikkuna, jossa johdon muokattava tarkistuslista ja siirtyvät tiedot. Vaihdot tallentuvat asemakortille.
 - Viestiperusteet: johto lataa Excel-taulukon (.xlsx), joka näytetään selaimessa välilehtineen. Vanhat versiot säilyvät.
 - Tiedotteet: johto lähettää viestin kaikille tai valituille asemille. Kiireellinen tiedote näkyy kaikilla sivuilla, kunnes se kuitataan. Johto näkee lukukuittaukset.
+- Operointitila: käyttäjä valitsee aseman, jolla operoi. Näkyvissä vain kirjaus, oman aseman loki, kartta, viestiperusteet, tiedotteet (kuittaamattomat korostettuina) ja vuoronvaihto. Paluu harjoituksen tietoihin yläpalkista.
+- "Nyt"-nappi aikakenttien vieressä. Fontti IBM Plex Sans omalta palvelimelta.
 
 ## Palvelimen vaatimukset
 

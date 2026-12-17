@@ -1,0 +1,24 @@
+{% if vaihtolomake %}
+<dialog id="vaihtoikkuna">
+  <form method="post" action="{% url 'harjoitukset:vuoronvaihto' asema.harjoitus.tunnus asema.pk %}" class="lomake">{% csrf_token %}
+    <input type="hidden" name="seuraava" value="{{ request.get_full_path }}">
+    <h2 style="margin-top:0">{% if nykyinen_vuoro %}Vuoronvaihto: {{ nykyinen_vuoro.nimi }} luovuttaa{% else %}Aloita päivystysvuoro{% endif %}</h2>
+    <div class="ruudukko">
+      <p>{{ vaihtolomake.aika.label_tag }}{{ vaihtolomake.aika }}</p>
+      <p>{{ vaihtolomake.paivystaja.label_tag }}{{ vaihtolomake.paivystaja }}</p>
+      <p>{{ vaihtolomake.paivystaja_nimi.label_tag }}{{ vaihtolomake.paivystaja_nimi }}</p>
+    </div>
+    <h3>Tarkistuslista</h3>
+    <div class="tarkistuslista">
+      {% for k, ruksi, huom in vaihtolomake.kohtarivit %}
+      <label>{{ ruksi }} <span>{{ k.teksti }}</span> {{ huom }}</label>
+      {% endfor %}
+    </div>
+    <p>{{ vaihtolomake.siirtyvat_tiedot.label_tag }}{{ vaihtolomake.siirtyvat_tiedot }}<span class="helptext">{{ vaihtolomake.siirtyvat_tiedot.help_text }}</span></p>
+    <div class="toiminnot">
+      <button>{% if nykyinen_vuoro %}Kuittaa vuoronvaihto{% else %}Aloita vuoro{% endif %}</button>
+      <button type="button" class="toissijainen" data-sulje="vaihtoikkuna">Peruuta</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

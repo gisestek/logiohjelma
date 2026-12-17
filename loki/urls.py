@@ -6,6 +6,9 @@ app_name = "loki"
 
 urlpatterns = [
     path("", views.etusivu, name="etusivu"),
+    path("operointi/", views.operointi, name="operointi"),
+    path("operointi/aloita/<int:asema_pk>/", views.operointi_aloita, name="operointi_aloita"),
+    path("operointi/lopeta/", views.operointi_lopeta, name="operointi_lopeta"),
     path("h/<slug:tunnus>/loki/", views.loki, name="loki"),
     path("h/<slug:tunnus>/kirjaa/", views.kirjaa, name="kirjaa"),
     path("h/<slug:tunnus>/tuonti/", views.tuonti, name="tuonti"),

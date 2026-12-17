@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ asema.tunnus }} – operointi{% endblock %}
+{% block sisalto %}
+<div class="operointipohja">
+<div>
+  <form method="post" class="kortti lomake">{% csrf_token %}
+    <h1 style="margin-top:0">Kirjaa yhteys tai yritys</h1>
+    {{ lomake.non_field_errors }}
+    <div class="ruudukko">
+      {% for kentta in lomake.visible_fields %}
+        {% if kentta.name == "tulos" %}
+        <div class="leveä tulokset"><label>{{ kentta.label }}</label>{{ kentta }}{{ kentta.errors }}</div>
+        {% elif kentta.name == "huomiot" or kentta.name == "kommentti" %}
+        <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
+        {% else %}
+        <p>{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
+        {% endif %}
+      {% endfor %}
+      {% for kentta in lomake.hidden_fields %}{{ kentta }}{% endfor %}
+    </div>
+    <datalist id="kutsut">{% for k in kutsut %}<option value="{{ k }}">{% endfor %}</datalist>
+    <datalist id="lahetelajit">{% for l in lahetelajit %}<option value="{{ l }}">{% endfor %}</datalist>
+    <button>Tallenna</button>
+  </form>
+  <h2>Aseman viimeisimmät</h2>
+  {% include "loki/_taulukko.html" with yhteydet=viimeisimmat %}
+</div>
+<div>
+  {% if lukemattomat %}
+  <div class="kortti tiedotelaatikko">
+    <h2 style="margin-top:0">Kuittaamattomat tiedotteet ({{ lukemattomat|length }})</h2>
+    {% for t in lukemattomat %}
+    <div style="margin-bottom:.8rem">
+      <b>{{ t.otsikko }}</b>{% if t.kiireellinen %} <span class="tila tila-epaonnistui">kiireellinen</span>{% endif %}
+      <span class="heikko">{{ t.luotu|date:"H:i" }}Z</span>
+      {% if t.teksti %}<div>{{ t.teksti|linebreaksbr }}</div>{% endif %}
+      <form method="post" action="{% url 'tiedotteet:kuittaa' harjoitus.tunnus t.pk %}">{% csrf_token %}<input type="hidden" name="seuraava" value="{{ request.path }}"><button class="toissijainen">Kuittaa luetuksi</button></form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="kortti">
+    <h2 style="margin-top:0">Päivystys</h2>
+    <p>{% if nykyinen_vuoro %}Päivystäjä <b>{{ nykyinen_vuoro.nimi }}</b> {{ nykyinen_vuoro.alku|date:"H:i" }}Z alkaen.{% else %}<span class="heikko">Vuoroa ei ole aloitettu.</span>{% endif %}</p>
+    {% if viimeisin_vaihto.siirtyvat_tiedot %}<p><b>Edelliseltä päivystäjältä:</b><br>{{ viimeisin_vaihto.siirtyvat_tiedot|linebreaksbr }}</p>{% endif %}
+    <button type="button" data-avaa="vaihtoikkuna">{% if nykyinen_vuoro %}Vuoronvaihto{% else %}Aloita vuoro{% endif %}</button>
+  </div>
+  <div class="kortti">
+    <h2 style="margin-top:0">Asema {{ asema.tunnus }}</h2>
+    <p class="mono">{{ asema.kutsut }}{% if asema.sijainti %}<br>{{ asema.sijainti.dms }}<br>{{ asema.sijainti.mgrs }} · {{ asema.sijainti.lokaattori }}{% endif %}</p>
+    <p><a href="{{ asema.get_absolute_url }}">Asemakortti</a></p>
+  </div>
+</div>
+</div>
+{% include "harjoitukset/_vaihtoikkuna.html" %}
+{% endblock %}

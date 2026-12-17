@@ -41,4 +41,3 @@
 <table class="ei-tulostu">{% for v in versiot %}<tr><td><a href="{% url 'harjoitukset:viestiperusteet_versio' harjoitus.tunnus v.versio %}">v{{ v.versio }}</a></td><td class="mono">{{ v.ladattu|date:"Y-m-d H:i" }}Z</td><td>{{ v.ladannut|default:"" }}</td><td>{{ v.muutokset|truncatechars:80 }}</td></tr>{% endfor %}</table>
 {% endif %}
 {% endblock %}
-{% block skriptit %}<script src="{% static 'js/yleinen.js' %}"></script>{% endblock %}

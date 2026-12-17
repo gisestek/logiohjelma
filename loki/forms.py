@@ -28,11 +28,16 @@ class YhteysLomake(forms.ModelForm):
             "taajuus_mhz": forms.NumberInput(attrs={"step": "0.000001", "inputmode": "decimal"}),
         }
 
-    def __init__(self, *args, kayttaja, harjoitus, **kwargs):
+    def __init__(self, *args, kayttaja, harjoitus, lukittu_asema=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.harjoitus = harjoitus
         asemat = Asema.objects.filter(harjoitus=harjoitus)
         sallitut = [a.pk for a in asemat if a.voi_kirjata(kayttaja)]
+        if lukittu_asema is not None and lukittu_asema.pk in sallitut:
+            # Operointitilassa kirjataan aina aktiiviselle asemalle
+            sallitut = [lukittu_asema.pk]
+            self.fields["asema"].widget = forms.HiddenInput()
+            self.initial["asema"] = lukittu_asema.pk
         self.fields["asema"].queryset = asemat.filter(pk__in=sallitut)
         self.fields["asema"].label = "Oma asema"
         self.fields["taajuus_mhz"].required = True

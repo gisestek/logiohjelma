@@ -17,3 +17,25 @@ document.addEventListener("click", (e) => {
   const sulje = e.target.closest("[data-sulje]");
   if (sulje) document.getElementById(sulje.dataset.sulje)?.close();
 });
+
+// "Nyt"-nappi jokaisen päivämäärä- ja aikakentän viereen. Ajat ovat UTC:tä.
+function lisaaNytNapit(juuri) {
+  (juuri || document).querySelectorAll('input[type="datetime-local"]:not([data-nyt])').forEach((kentta) => {
+    kentta.dataset.nyt = "1";
+    const nappi = document.createElement("button");
+    nappi.type = "button";
+    nappi.className = "toissijainen nyt";
+    nappi.textContent = "Nyt";
+    nappi.title = "Aseta nykyinen aika (UTC)";
+    nappi.addEventListener("click", () => {
+      const sekunnit = kentta.step === "1";
+      kentta.value = new Date().toISOString().slice(0, sekunnit ? 19 : 16);
+      kentta.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const kaari = document.createElement("span");
+    kaari.className = "aikakentta";
+    kentta.replaceWith(kaari);
+    kaari.append(kentta, nappi);
+  });
+}
+lisaaNytNapit();

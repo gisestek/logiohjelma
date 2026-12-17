@@ -8,9 +8,25 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block runkoluokka %}{% endblock %}">
-<header class="ylapalkki">
+<header class="ylapalkki{% if aktiivinen_asema %} operointi{% endif %}">
   <a class="logo" href="/">Yhteysloki</a>
   {% if user.is_authenticated %}
+    {% if aktiivinen_asema %}{% with h=aktiivinen_asema.harjoitus %}
+    <nav class="harjoitusnav">
+      <span class="harjoitusnimi">{% if h.kuvake %}<img class="kuvake" src="{{ h.kuvake.url }}" alt="">{% endif %}{{ h.nimi }}</span>
+      <span class="asemamerkinta">{{ aktiivinen_asema.tunnus }} · {{ aktiivinen_asema.paakutsu }}</span>
+      <a href="{% url 'loki:operointi' %}">Kirjaa</a>
+      <a href="{% url 'loki:loki' h.tunnus %}">Loki</a>
+      <a href="{% url 'loki:kartta' h.tunnus %}">Kartta</a>
+      <a href="{% url 'harjoitukset:viestiperusteet' h.tunnus %}">Viestiperusteet</a>
+      <a href="{% url 'tiedotteet:lista' h.tunnus %}" id="tiedotelinkki" class="{% if lukemattomia %}huomio{% endif %}" data-kysely="{% url 'tiedotteet:lukemattomat' h.tunnus %}">Tiedotteet<span class="merkki" id="tiedotemerkki"{% if not lukemattomia %} hidden{% endif %}>{{ lukemattomia|default:0 }}</span></a>
+    </nav>
+    <nav class="kayttajanav">
+      <span class="kayttaja">{{ user.get_username }}</span>
+      <form method="post" action="{% url 'loki:operointi_lopeta' %}" class="inline">{% csrf_token %}<button class="linkki">Harjoituksen tiedot</button></form>
+      <form method="post" action="{% url 'tili:kirjaudu_ulos' %}" class="inline">{% csrf_token %}<button class="linkki">Kirjaudu ulos</button></form>
+    </nav>
+    {% endwith %}{% else %}
     {% with h=harjoitus|default:valittu_harjoitus %}{% if h %}
     <nav class="harjoitusnav">
       <a href="{{ h.get_absolute_url }}" class="harjoitusnimi">{% if h.kuvake %}<img class="kuvake" src="{{ h.kuvake.url }}" alt="">{% endif %}{{ h.nimi }}</a>
@@ -30,6 +46,7 @@
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Ylläpito</a>{% endif %}
       <form method="post" action="{% url 'tili:kirjaudu_ulos' %}" class="inline">{% csrf_token %}<button class="linkki">Kirjaudu ulos</button></form>
     </nav>
+    {% endif %}
   {% endif %}
 </header>
 <main class="{% block sisaltoluokka %}sisalto{% endblock %}">
@@ -47,6 +64,7 @@
   {% endif %}
   {% block sisalto %}{% endblock %}
 </main>
+<script src="{% static 'js/yleinen.js' %}"></script>
 {% if user.is_authenticated %}<script src="{% static 'js/tiedotteet.js' %}"></script>{% endif %}
 {% block skriptit %}{% endblock %}
 </body>
