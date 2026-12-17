@@ -2,7 +2,8 @@
 # Vaihda palvelinnimi, varmenteet ja upstream-osoite omiksesi.
 
 upstream lokipalvelu {
-    server 127.0.0.1:8000;   # tai sovelluskoneen sisäverkko-osoite, esim. 10.0.0.5:8000
+    # Sovelluskoneen osoite. Jos NGINX on samalla koneella: 127.0.0.1:8000
+    server 10.10.10.48:8000;
 }
 
 server {

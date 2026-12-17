@@ -33,6 +33,20 @@ docker compose up -d --build
 docker compose exec lokipalvelu python manage.py createsuperuser
 ```
 
+### Testaus sisäverkosta ennen NGINX-asetuksia
+
+Jos haluat kokeilla palvelua suoraan selaimella osoitteessa `http://<koneen-ip>:8000`, aseta `.env`-tiedostoon:
+
+```
+ALLOWED_HOSTS=loki.9dvn.fi,10.10.10.48
+KUUNTELUOSOITE=0.0.0.0
+HTTPS=0
+```
+
+ja käynnistä uudelleen: `docker compose up -d`. Palauta `HTTPS=1`, kun palvelu on NGINX:n takana.
+
+### NGINX
+
 Lisää NGINX:ään [deploy/nginx.conf.example](deploy/nginx.conf.example) -tiedoston mukainen palvelinlohko. NGINX hoitaa HTTPS:n; sovellus kuuntelee vain porttia 8000.
 
 Kirjaudu osoitteessa `https://<osoite>/`. Ensimmäisellä kirjautumisella palvelu pyytää ottamaan kaksivaiheisen tunnistautumisen käyttöön.

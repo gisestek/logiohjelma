@@ -17,8 +17,17 @@ if not SECRET_KEY:
     else:
         raise RuntimeError("SECRET_KEY puuttuu ympäristömuuttujista")
 
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
-CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1")]
+# HTTPS=1: palvelu on HTTPS-välityspalvelimen (NGINX) takana. HTTPS=0 vain sisäverkkotestaukseen
+# suoraan osoitteella http://<ip>:8000, jolloin evästeet ja uudelleenohjaukset toimivat ilman TLS:ää.
+HTTPS = env_bool("HTTPS", True)
+_PROTOKOLLA = "https" if HTTPS else "http"
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+# Kontin oma terveystarkistus käyttää localhostia.
+ALLOWED_HOSTS += [h for h in ("localhost", "127.0.0.1") if h not in ALLOWED_HOSTS]
+CSRF_TRUSTED_ORIGINS = [
+    f"{_PROTOKOLLA}://{h}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1")
+] + [f"{_PROTOKOLLA}://{h}:8000" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1")]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -133,7 +142,7 @@ X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 
-if not DEBUG:
+if not DEBUG and HTTPS:
     # NGINX hoitaa TLS:n ja välittää X-Forwarded-Proto-otsakkeen.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True

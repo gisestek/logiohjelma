@@ -6,9 +6,9 @@ services:
     volumes:
       - ./data:/data
     ports:
-      # Vain sisäverkkoon/NGINX:lle. Jos NGINX on samalla koneella, pidä 127.0.0.1.
-      # Jos NGINX on eri koneella, vaihda tähän koneen sisäverkko-osoite, esim. "10.0.0.5:8000:8000".
-      - "127.0.0.1:8000:8000"
+      # KUUNTELUOSOITE .env-tiedostossa: 127.0.0.1 jos NGINX on samalla koneella,
+      # muuten tämän koneen sisäverkko-osoite (esim. 10.10.10.48) tai 0.0.0.0.
+      - "${KUUNTELUOSOITE:-127.0.0.1}:8000:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/terveys/')"]
       interval: 60s
