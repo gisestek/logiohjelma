@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ asema.tunnus }} – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Asema {{ asema.tunnus }}</h1>
+<div class="kortti">
+  <p><b>Kutsut:</b> <span class="mono">{{ asema.kutsut|default:"–" }}</span><br>
+  <b>Tyyppi:</b> {{ asema.get_tyyppi_display|default:"–" }}<br>
+  <b>Vastaava:</b> {{ asema.vastaava|default:"–" }}<br>
+  <b>Operaattorit:</b> {{ asema.operaattorit.all|join:", "|default:"–" }}<br>
+  <b>Toiminnassa (UTC):</b> {{ asema.alku|date:"Y-m-d H:i"|default:"?" }} – {{ asema.loppu|date:"Y-m-d H:i"|default:"?" }}</p>
+  {% if voi_muokata %}<a class="nappi toissijainen" href="{% url 'harjoitukset:asema_muokkaa' harjoitus.tunnus asema.pk %}">Muokkaa</a>{% endif %}
+</div>
+<h2>Sijainti</h2>
+<div class="kortti">
+  {% if asema.sijainti %}
+  <table>
+    <tr><th>MGRS</th><td class="mono">{{ asema.sijainti.mgrs }}</td></tr>
+    <tr><th>WGS84</th><td class="mono">{{ asema.sijainti.wgs84 }}</td></tr>
+    <tr><th>ETRS-TM35FIN</th><td class="mono">{{ asema.sijainti.tm35fin }}</td></tr>
+    <tr><th>Maidenhead</th><td class="mono">{{ asema.sijainti.lokaattori }}</td></tr>
+    <tr><th>Korkeus</th><td>{{ asema.sijainti.korkeus_m|default:"–" }} m</td></tr>
+    <tr><th>Kuvaus</th><td>{{ asema.sijainti.kuvaus|linebreaksbr|default:"–" }}</td></tr>
+    <tr><th>Maasto ja esteet</th><td>{{ asema.sijainti.maasto|linebreaksbr|default:"–" }}</td></tr>
+    <tr><th>Paikannuksen lähde</th><td>{{ asema.sijainti.lahde|default:"–" }}</td></tr>
+  </table>
+  {% else %}<p class="heikko">Sijaintia ei ole kirjattu.</p>{% endif %}
+</div>
+<p class="heikko">Asemakortin muut osat (radiot, antennit, syöttöjohdot, sähkö, kuvat) tulevat seuraavassa vaiheessa.</p>
+<h2>Viimeisimmät kirjaukset</h2>
+{% include "loki/_taulukko.html" with yhteydet=viimeisimmat %}
+{% endblock %}

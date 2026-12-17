@@ -1,0 +1,19 @@
+<div class="taulukko"><table>
+  <tr><th>Aika (UTC)</th><th>Asema</th><th>Vasta-asema</th><th class="nro">MHz</th><th>Kaista</th><th>Laji</th><th>RST l/v</th><th class="nro">W</th><th class="nro">km</th><th>Tila</th><th>Kommentti</th><th></th></tr>
+  {% for y in yhteydet %}
+  <tr>
+    <td class="mono">{{ y.aika_alku|date:"Y-m-d H:i" }}</td>
+    <td>{{ y.asema.tunnus }}</td>
+    <td class="mono">{{ y.vasta_kutsu }}{% if y.vasta_asema %} <span class="heikko">({{ y.vasta_asema.tunnus }})</span>{% endif %}</td>
+    <td class="nro mono">{{ y.taajuus_mhz|default_if_none:""|floatformat:"-4" }}</td>
+    <td>{{ y.kaista }}</td><td>{{ y.lahetelaji }}</td>
+    <td class="mono">{{ y.rst_lahetetty }}{% if y.rst_vastaanotettu %}/{{ y.rst_vastaanotettu }}{% endif %}</td>
+    <td class="nro">{{ y.teho_w|default_if_none:""|floatformat:"-1" }}</td>
+    <td class="nro">{{ y.etaisyys_km|default_if_none:"" }}</td>
+    <td><span class="tila tila-{{ y.tila }}" title="Tulos: {{ y.get_tulos_display }}">{% if tilan_nimi %}{% for k, v in tilan_nimi.items %}{% if k == y.tila %}{{ v }}{% endif %}{% endfor %}{% else %}{{ y.tila }}{% endif %}</span></td>
+    <td>{{ y.kommentti }}</td>
+    <td><a href="{% url 'loki:muokkaa' y.pk %}">Avaa</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="12" class="heikko">Ei kirjauksia.</td></tr>
+  {% endfor %}
+</table></div>

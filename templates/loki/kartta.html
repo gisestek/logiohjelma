@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block otsikko %}Kartta – {{ harjoitus.nimi }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/maplibre-gl.css' %}">{% endblock %}
+{% block sisaltoluokka %}koko{% endblock %}
+{% block sisalto %}
+<div class="karttanakyma">
+  <aside class="karttapaneeli">
+    <h2>Näytä</h2>
+    <div id="suodatin-tila" class="selite">
+      <label><input type="checkbox" value="vahvistettu" checked><span class="viiva-vahvistettu"></span>Vahvistettu</label>
+      <label><input type="checkbox" value="yksipuolinen" checked><span class="viiva-yksipuolinen"></span>Yksipuolinen</label>
+      <label><input type="checkbox" value="osittain" checked><span class="viiva-osittain"></span>Osittain</label>
+      <label><input type="checkbox" value="epaonnistui" checked><span class="viiva-epaonnistui"></span>Epäonnistunut</label>
+    </div>
+    <h2>Kaista</h2><div id="suodatin-kaista"></div>
+    <h2>Lähetelaji</h2><div id="suodatin-laji"></div>
+    <h2>Aika (UTC)</h2>
+    <label>Tilanne hetkellä: <b id="aika-teksti">kaikki</b></label>
+    <input type="range" id="aika" min="0" max="1000" value="1000" style="width:100%">
+    <label>Aikaikkuna
+      <select id="ikkuna">
+        <option value="0">koko harjoitus</option>
+        <option value="60">edellinen tunti</option>
+        <option value="180">edelliset 3 tuntia</option>
+        <option value="720">edelliset 12 tuntia</option>
+      </select>
+    </label>
+    <h2>Yhteenveto</h2>
+    <div id="yhteenveto" class="heikko"></div>
+    {% if not tiilet %}
+    <p class="heikko"><b>Karttapohjaa ei ole asennettu.</b> Asemat ja yhteysvälit näytetään ilman taustakarttaa. Katso README: Karttapohja.</p>
+    {% endif %}
+    <p class="heikko">Viivan paksuus kertoo kirjausten määrän. Napsauta viivaa tai asemaa nähdäksesi tiedot.</p>
+  </aside>
+  <div id="kartta"
+       data-data-url="{% url 'loki:kartta_data' harjoitus.tunnus %}"
+       data-tiilet="{% if tiilet %}{% url 'loki:karttatiedosto' 'kartta.pmtiles' %}{% endif %}"
+       data-fontit="{% if fontit %}{% url 'loki:karttatiedosto' 'fonts' %}{% endif %}"
+       data-sprite="{% if fontit %}{% url 'loki:karttatiedosto' 'sprites/v4/light' %}{% endif %}"
+       data-worker="{% static 'vendor/maplibre-gl-csp-worker.js' %}"></div>
+</div>
+{% endblock %}
+{% block skriptit %}
+<script src="{% static 'vendor/maplibre-gl-csp.js' %}"></script>
+<script src="{% static 'vendor/pmtiles.js' %}"></script>
+<script src="{% static 'vendor/basemaps.js' %}"></script>
+<script src="{% static 'js/kartta.js' %}"></script>
+{% endblock %}

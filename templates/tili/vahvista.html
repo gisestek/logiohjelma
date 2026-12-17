@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block otsikko %}Vahvista kirjautuminen – Yhteysloki{% endblock %}
+{% block sisalto %}
+<div class="kortti kirjautuminen lomake">
+  <h1>Vahvistuskoodi</h1>
+  <form method="post">{% csrf_token %}
+    <p><label for="koodi">Todentajasovelluksen 6-numeroinen koodi</label>
+      <input type="text" id="koodi" name="koodi" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" autofocus required></p>
+    <button>Vahvista</button>
+  </form>
+  <p class="heikko">Jos puhelin on kadonnut, pyydä ylläpitäjää nollaamaan kaksivaiheinen tunnistautuminen.</p>
+</div>
+{% endblock %}

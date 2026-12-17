@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block sisalto %}
+<h1>{% if asema %}Muokkaa asemaa {{ asema.tunnus }}{% else %}Uusi asema{% endif %}</h1>
+<form method="post" class="kortti lomake">{% csrf_token %}
+  {{ lomake.non_field_errors }}
+  <div class="ruudukko">
+    {% for kentta in lomake %}
+      {% if kentta.name == "koordinaatti" %}
+      <p class="leveä">{{ kentta.label_tag }}{{ kentta }}
+        <span class="helptext">{{ kentta.help_text }}</span>{{ kentta.errors }}
+        <span id="koordinaattiesikatselu" class="koordinaatit" data-url="{% url 'harjoitukset:koordinaatti' %}"></span>
+        <button type="button" class="toissijainen" id="oma-sijainti">Käytä laitteen sijaintia</button></p>
+      {% elif kentta.name == "operaattorit" or kentta.name == "sijainti_kuvaus" or kentta.name == "maasto" %}
+      <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
+      {% else %}
+      <p>{{ kentta.label_tag }}{{ kentta }}{% if kentta.help_text %}<span class="helptext">{{ kentta.help_text }}</span>{% endif %}{{ kentta.errors }}</p>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <p class="heikko">Ajat UTC-aikana.</p>
+  <button>Tallenna</button>
+</form>
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/koordinaatit.js' %}"></script>{% endblock %}

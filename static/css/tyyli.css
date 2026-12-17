@@ -1,0 +1,77 @@
+:root {
+  --tausta: #f6f7f9; --pinta: #fff; --teksti: #1d2330; --heikko: #5b6475; --raja: #d9dde4;
+  --korostus: #1f5fa8; --ok: #1a7f37; --yksi: #2f80ed; --osittain: #d97706; --virhe: #c62828;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--teksti);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--tausta); font-size: 15px; line-height: 1.45; }
+a { color: var(--korostus); }
+.ylapalkki { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; padding: .6rem 1rem; background: #17202e; color: #fff; }
+.ylapalkki a { color: #dfe7f3; text-decoration: none; }
+.ylapalkki a:hover { color: #fff; text-decoration: underline; }
+.logo { font-weight: 700; color: #fff !important; }
+.harjoitusnav, .kayttajanav { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; }
+.harjoitusnimi { font-weight: 600; color: #fff !important; }
+.kayttajanav { margin-left: auto; font-size: .9em; }
+.kayttaja { color: #9fb0c8; }
+.sisalto { max-width: 1250px; margin: 0 auto; padding: 1rem; }
+.koko { padding: 0; }
+h1 { font-size: 1.5rem; margin: .3rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .6rem; }
+.viestit { list-style: none; padding: 0; margin: 0 0 1rem; }
+.viestit li { padding: .6rem .9rem; border-radius: 6px; margin-bottom: .4rem; background: #e8f0fb; }
+.viestit .success { background: #e3f4e8; } .viestit .error { background: #fbe4e4; } .viestit .warning { background: #fdf1dc; }
+.kortti { background: var(--pinta); border: 1px solid var(--raja); border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+table { border-collapse: collapse; width: 100%; background: var(--pinta); }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--raja); vertical-align: top; }
+th { background: #eef1f5; font-weight: 600; white-space: nowrap; }
+td.nro, th.nro { text-align: right; font-variant-numeric: tabular-nums; }
+.taulukko { overflow-x: auto; }
+.mono { font-family: ui-monospace, Consolas, monospace; }
+.nappi, button { display: inline-block; background: var(--korostus); color: #fff; border: 0; border-radius: 6px; padding: .45rem .9rem; font: inherit; cursor: pointer; text-decoration: none; }
+.nappi.toissijainen, button.toissijainen { background: #e6eaf0; color: var(--teksti); }
+.nappi.vaara, button.vaara { background: var(--virhe); }
+button.linkki { background: none; padding: 0; color: #dfe7f3; }
+form.inline { display: inline; }
+.toiminnot { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; align-items: center; }
+.lomake p { margin: 0 0 .7rem; }
+.lomake label { display: block; font-weight: 600; font-size: .9em; margin-bottom: .15rem; }
+.lomake input[type=text], .lomake input[type=number], .lomake input[type=password], .lomake input[type=datetime-local],
+.lomake select, .lomake textarea, .lomake input[type=file] { width: 100%; padding: .4rem .5rem; border: 1px solid var(--raja); border-radius: 5px; font: inherit; background: #fff; }
+.lomake .helptext { display: block; color: var(--heikko); font-size: .85em; }
+.lomake ul.errorlist { color: var(--virhe); margin: .2rem 0; padding-left: 1rem; }
+.lomake ul { list-style: none; padding: 0; margin: 0; }
+.lomake ul li label { font-weight: normal; display: inline; }
+.ruudukko { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .2rem 1rem; }
+.leveä { grid-column: 1 / -1; }
+.suodatin { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-bottom: .8rem; }
+.suodatin label { font-size: .8em; color: var(--heikko); display: block; }
+.suodatin select, .suodatin input { padding: .3rem; border: 1px solid var(--raja); border-radius: 5px; }
+.tila { display: inline-block; padding: .05rem .45rem; border-radius: 999px; font-size: .82em; color: #fff; white-space: nowrap; }
+.tila-vahvistettu { background: var(--ok); } .tila-yksipuolinen { background: var(--yksi); }
+.tila-osittain { background: var(--osittain); } .tila-epaonnistui { background: var(--virhe); }
+.heikko { color: var(--heikko); }
+.sivutus { margin: .8rem 0; display: flex; gap: .8rem; }
+.koordinaatit { font-size: .88em; color: var(--heikko); margin-top: .3rem; }
+.koordinaatit b { color: var(--teksti); font-weight: 600; }
+.kirjauspohja { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 900px) { .kirjauspohja { grid-template-columns: 1fr; } }
+.tulokset ul { display: flex; gap: 1rem; } .tulokset li label { font-weight: 600 !important; }
+.kirjautuminen { max-width: 380px; margin: 3rem auto; }
+.qr { background: #fff; padding: .5rem; width: 220px; }
+/* Kartta */
+.karttanakyma { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 48px); }
+@media (max-width: 800px) { .karttanakyma { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; } }
+.karttapaneeli { overflow-y: auto; padding: .8rem 1rem; background: var(--pinta); border-right: 1px solid var(--raja); font-size: .9em; }
+.karttapaneeli h2 { margin-top: .8rem; font-size: 1rem; }
+.karttapaneeli label { display: block; margin: .15rem 0; }
+#kartta { width: 100%; height: 100%; min-height: 400px; background: #dfe6ec; }
+.selite span { display: inline-block; width: 26px; height: 0; border-top: 4px solid; vertical-align: middle; margin-right: .4rem; }
+.selite .viiva-vahvistettu { border-color: var(--ok); } .selite .viiva-yksipuolinen { border-color: var(--yksi); }
+.selite .viiva-osittain { border-color: var(--osittain); } .selite .viiva-epaonnistui { border-color: var(--virhe); border-top-style: dashed; }
+.asemamerkki { background: #17202e; color: #fff; font: 600 12px/1 system-ui, sans-serif; padding: 4px 6px; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; cursor: pointer; }
+.asemamerkki.ulkoinen { background: #6b7280; }
+.maplibregl-popup-content { font-size: 13px; max-height: 50vh; overflow-y: auto; }
+.matriisi td { text-align: center; min-width: 80px; }
+.matriisi td.itse { background: #eef1f5; }
+.matriisi .tila { display: block; margin: 2px 0; }

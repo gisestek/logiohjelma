@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block otsikko %}{% if yhteys %}Muokkaa kirjausta{% else %}Kirjaa yhteys{% endif %} – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>{% if yhteys %}Muokkaa kirjausta{% else %}Kirjaa yhteys tai yritys{% endif %}</h1>
+<div class="kirjauspohja">
+<div>
+<form method="post" class="kortti lomake">{% csrf_token %}
+  {{ lomake.non_field_errors }}
+  <div class="ruudukko">
+    {% for kentta in lomake %}
+      {% if kentta.name == "tulos" %}
+      <div class="leveä tulokset"><label>{{ kentta.label }}</label>{{ kentta }}{{ kentta.errors }}</div>
+      {% elif kentta.name == "huomiot" or kentta.name == "kommentti" %}
+      <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
+      {% else %}
+      <p>{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <datalist id="kutsut">{% for k in kutsut %}<option value="{{ k }}">{% endfor %}</datalist>
+  <datalist id="lahetelajit">{% for l in lahetelajit %}<option value="{{ l }}">{% endfor %}</datalist>
+  <p class="heikko">Kirjaa myös epäonnistuneet yritykset: valitse tulokseksi "ei onnistunut" ja kerro huomioissa, mitä tapahtui. Ajat UTC.</p>
+  <button>Tallenna</button>
+</form>
+{% if yhteys %}
+  <div class="kortti">
+    <p><b>Tila:</b> <span class="tila tila-{{ yhteys.tila }}">{{ yhteys.tila }}</span>
+    {% if yhteys.pari %}– vahvistettu aseman {{ yhteys.pari.asema }} kirjauksella {{ yhteys.pari.aika_alku|date:"H:i" }}Z{% endif %}
+    {% if yhteys.etaisyys_km %}<br><b>Etäisyys:</b> {{ yhteys.etaisyys_km }} km, suunta {{ yhteys.suunta }}°{% endif %}
+    <br><b>Kirjaaja:</b> {{ yhteys.kirjaaja|default:"–" }}, {{ yhteys.get_lahde_display }}</p>
+    <form method="post" action="{% url 'loki:poista' yhteys.pk %}" class="inline">{% csrf_token %}<button class="vaara" data-varmista="Poistetaanko kirjaus?">Poista kirjaus</button></form>
+  </div>
+  {% if muutokset %}
+  <h2>Muutoshistoria</h2>
+  <table>{% for m in muutokset %}<tr><td class="mono">{{ m.aika|date:"Y-m-d H:i" }}Z</td><td>{{ m.toiminto }}</td><td>{{ m.kayttaja|default:"–" }}</td></tr>{% endfor %}</table>
+  {% endif %}
+{% endif %}
+</div>
+<div>
+  <h2 style="margin-top:0">Viimeisimmät</h2>
+  <table>
+    {% for y in viimeisimmat %}
+    <tr><td class="mono">{{ y.aika_alku|date:"H:i" }}</td><td>{{ y.asema.tunnus }}</td><td class="mono"><a href="{% url 'loki:muokkaa' y.pk %}">{{ y.vasta_kutsu }}</a></td><td>{{ y.kaista }}</td><td><span class="tila tila-{{ y.tila }}">{% for k, v in tilan_nimi.items %}{% if k == y.tila %}{{ v }}{% endif %}{% endfor %}</span></td></tr>
+    {% empty %}<tr><td class="heikko">Ei kirjauksia.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}
+{% block skriptit %}{% load static %}<script src="{% static 'js/yleinen.js' %}"></script>{% endblock %}

@@ -1,0 +1,40 @@
+# NGINX-käänteisvälityspalvelimen esimerkki yhteyslokipalvelulle.
+# Vaihda palvelinnimi, varmenteet ja upstream-osoite omiksesi.
+
+upstream lokipalvelu {
+    server 127.0.0.1:8000;   # tai sovelluskoneen sisäverkko-osoite, esim. 10.0.0.5:8000
+}
+
+server {
+    listen 80;
+    server_name loki.9dvn.fi;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name loki.9dvn.fi;
+
+    ssl_certificate     /etc/letsencrypt/live/loki.9dvn.fi/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/loki.9dvn.fi/privkey.pem;
+
+    # ADIF-tiedostot ja myöhemmin asemakorttien kuvat
+    client_max_body_size 25m;
+
+    # Ei pääsylokiin kyselyparametreja (sisältävät kutsuja ja suodattimia)
+    access_log /var/log/nginx/lokipalvelu.access.log;
+
+    location / {
+        proxy_pass http://lokipalvelu;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        # Karttatiedosto ladataan osissa (HTTP Range)
+        proxy_set_header Range $http_range;
+        proxy_set_header If-Range $http_if_range;
+        proxy_buffering off;
+    }
+}

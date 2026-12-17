@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block otsikko %}Yhteysvälit – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Yhteysvälit</h1>
+<p class="heikko">Paras saavutettu tila kaistoittain kumpaankin suuntaan kirjatuista yhteyksistä. Luku on kirjausten määrä.</p>
+<div class="taulukko"><table class="matriisi">
+  <tr><th></th>{% for a in asemat %}<th>{{ a.tunnus }}</th>{% endfor %}</tr>
+  {% for a, rivi in rivit %}
+  <tr><th>{{ a.tunnus }}</th>
+    {% for solu in rivi %}
+      {% if solu is None %}<td class="itse"></td>
+      {% else %}<td>{% for s in solu %}<span class="tila tila-{{ s.tila }}" title="{{ s.tila }}">{{ s.kaista }} ({{ s.lkm }})</span>{% empty %}<span class="heikko">–</span>{% endfor %}</td>{% endif %}
+    {% endfor %}
+  </tr>
+  {% endfor %}
+</table></div>
+<p><span class="tila tila-vahvistettu">vahvistettu</span> <span class="tila tila-yksipuolinen">yksipuolinen</span> <span class="tila tila-osittain">osittain</span> <span class="tila tila-epaonnistui">epäonnistunut</span></p>
+{% endblock %}

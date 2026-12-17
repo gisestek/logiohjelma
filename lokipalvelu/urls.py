@@ -1,0 +1,19 @@
+from django.contrib import admin
+from django.http import HttpResponse
+from django.urls import include, path
+
+admin.site.site_header = "Yhteysloki – ylläpito"
+admin.site.site_title = "Yhteysloki"
+
+
+def terveys(request):
+    return HttpResponse("ok", content_type="text/plain")
+
+
+urlpatterns = [
+    path("terveys/", terveys, name="terveys"),
+    path("yllapito/", admin.site.urls),
+    path("tili/", include("tili.urls")),
+    path("harjoitukset/", include("harjoitukset.urls")),
+    path("", include("loki.urls")),
+]

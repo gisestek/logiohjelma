@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block otsikko %}Kaksivaiheinen tunnistautuminen – Yhteysloki{% endblock %}
+{% block sisalto %}
+<div class="kortti lomake" style="max-width:560px">
+  <h1>Ota kaksivaiheinen tunnistautuminen käyttöön</h1>
+  <ol>
+    <li>Asenna puhelimeen todentajasovellus, esimerkiksi Aegis, FreeOTP, Google Authenticator tai Microsoft Authenticator.</li>
+    <li>Lue sovelluksella alla oleva QR-koodi. Jos lukeminen ei onnistu, syötä avain käsin.</li>
+    <li>Kirjoita sovelluksen näyttämä 6-numeroinen koodi alle.</li>
+  </ol>
+  <img class="qr" src="{{ qr }}" alt="QR-koodi todentajasovellukselle">
+  <p class="mono">{{ salaisuus }}</p>
+  <form method="post">{% csrf_token %}
+    <p><label for="koodi">Koodi</label><input type="text" id="koodi" name="koodi" inputmode="numeric" autocomplete="one-time-code" required autofocus></p>
+    <button>Ota käyttöön</button>
+  </form>
+</div>
+{% endblock %}

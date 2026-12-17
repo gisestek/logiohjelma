@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block otsikko %}Kirjaudu – Yhteysloki{% endblock %}
+{% block sisalto %}
+<div class="kortti kirjautuminen lomake">
+  <h1>Kirjaudu</h1>
+  <form method="post">{% csrf_token %}
+    <p><label for="tunnus">Käyttäjätunnus</label><input type="text" id="tunnus" name="tunnus" value="{{ tunnus|default:'' }}" autocomplete="username" autofocus required></p>
+    <p><label for="salasana">Salasana</label><input type="password" id="salasana" name="salasana" autocomplete="current-password" required></p>
+    <button>Kirjaudu</button>
+  </form>
+  <p class="heikko">Tunnukset saat harjoituksen ylläpitäjältä.</p>
+</div>
+{% endblock %}

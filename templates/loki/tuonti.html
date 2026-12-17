@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block otsikko %}Tuonti – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Tuo loki tiedostosta</h1>
+<form method="post" enctype="multipart/form-data" class="kortti lomake" style="max-width:640px">{% csrf_token %}
+  {{ lomake.as_p }}
+  <button>Lue tiedosto</button>
+  <p class="heikko">Tiedosto luetaan ensin esikatseluun. Mitään ei tallenneta ennen vahvistusta.</p>
+</form>
+<div class="kortti">
+  <h2 style="margin-top:0">Tuetut muodot</h2>
+  <p><b>ADIF (.adi)</b>: mistä tahansa lokiohjelmasta (N1MM, Log4OM, WSJT-X, JS8Call, fldigi…). Epäonnistuneet yritykset tunnistetaan kentästä <span class="mono">QSO_COMPLETE</span> (N = ei onnistunut, ? = osittain) tai <span class="mono">APP_VIESTI_TULOS</span>.</p>
+  <p><b>CSV</b>: ensimmäinen rivi on otsikko. Sarakkeet: <span class="mono">aika</span> (esim. 2027-03-14T08:30Z) tai <span class="mono">QSO_DATE</span> + <span class="mono">TIME_ON</span>,
+  <span class="mono">kutsu</span>, <span class="mono">taajuus</span> (MHz), <span class="mono">lahetelaji</span>, sekä vapaaehtoisesti
+  <span class="mono">rst_lahetetty, rst_vastaanotettu, teho, tulos</span> (onnistui / osittain / ei), <span class="mono">kommentti, huomiot, lokaattori</span>. Myös ADIF-kenttänimet käyvät sarakkeiden niminä.</p>
+</div>
+{% if tuonnit %}
+<h2>Aiemmat tuonnit</h2>
+<table>{% for t in tuonnit %}<tr><td class="mono">{{ t.luotu|date:"Y-m-d H:i" }}Z</td><td>{{ t.tiedostonimi }}</td><td>{{ t.asema }}</td><td>{{ t.kayttaja|default:"" }}</td><td>{{ t.get_tila_display }}</td><td class="nro">{{ t.tallennettu_lkm }}</td></tr>{% endfor %}</table>
+{% endif %}
+{% endblock %}

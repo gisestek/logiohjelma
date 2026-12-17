@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block otsikko %}Vaihda salasana – Yhteysloki{% endblock %}
+{% block sisalto %}
+<div class="kortti lomake" style="max-width:480px">
+  <h1>Vaihda salasana</h1>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button>Vaihda</button></form>
+</div>
+{% endblock %}

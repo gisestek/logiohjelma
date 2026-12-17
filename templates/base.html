@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block otsikko %}Yhteysloki{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/tyyli.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block runkoluokka %}{% endblock %}">
+<header class="ylapalkki">
+  <a class="logo" href="{% url 'harjoitukset:lista' %}">Yhteysloki</a>
+  {% if user.is_authenticated %}
+    {% if harjoitus %}
+    <nav class="harjoitusnav">
+      <a href="{{ harjoitus.get_absolute_url }}" class="harjoitusnimi">{{ harjoitus.nimi }}</a>
+      <a href="{% url 'loki:loki' harjoitus.tunnus %}">Loki</a>
+      <a href="{% url 'loki:kirjaa' harjoitus.tunnus %}">Kirjaa</a>
+      <a href="{% url 'loki:kartta' harjoitus.tunnus %}">Kartta</a>
+      <a href="{% url 'loki:matriisi' harjoitus.tunnus %}">Yhteysvälit</a>
+      <a href="{% url 'loki:tuonti' harjoitus.tunnus %}">Tuonti</a>
+    </nav>
+    {% endif %}
+    <nav class="kayttajanav">
+      <span class="kayttaja">{{ user.get_username }}</span>
+      <a href="{% url 'tili:salasana' %}">Salasana</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Ylläpito</a>{% endif %}
+      <form method="post" action="{% url 'tili:kirjaudu_ulos' %}" class="inline">{% csrf_token %}<button class="linkki">Kirjaudu ulos</button></form>
+    </nav>
+  {% endif %}
+</header>
+<main class="{% block sisaltoluokka %}sisalto{% endblock %}">
+  {% if messages %}
+  <ul class="viestit">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% block sisalto %}{% endblock %}
+</main>
+{% block skriptit %}{% endblock %}
+</body>
+</html>

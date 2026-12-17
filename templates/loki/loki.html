@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block otsikko %}Loki – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Loki</h1>
+<form method="get" class="suodatin">
+  {% for kentta in lomake %}<div><label for="{{ kentta.id_for_label }}">{{ kentta.label }}</label>{{ kentta }}</div>{% endfor %}
+  <div><button>Suodata</button> <a href="{% url 'loki:loki' harjoitus.tunnus %}">Tyhjennä</a></div>
+</form>
+<div class="toiminnot">
+  <a class="nappi" href="{% url 'loki:kirjaa' harjoitus.tunnus %}">Uusi kirjaus</a>
+  <a class="nappi toissijainen" href="{% url 'loki:vienti' harjoitus.tunnus 'adi' %}?{{ kysely }}">Vie ADIF</a>
+  <a class="nappi toissijainen" href="{% url 'loki:vienti' harjoitus.tunnus 'csv' %}?{{ kysely }}">Vie CSV</a>
+  <span class="heikko">{{ sivu.paginator.count }} kirjausta</span>
+</div>
+{% include "loki/_taulukko.html" with yhteydet=sivu.object_list %}
+{% if sivu.has_other_pages %}
+<div class="sivutus">
+  {% if sivu.has_previous %}<a href="?{{ kysely }}&sivu={{ sivu.previous_page_number }}">← Uudemmat</a>{% endif %}
+  <span>Sivu {{ sivu.number }} / {{ sivu.paginator.num_pages }}</span>
+  {% if sivu.has_next %}<a href="?{{ kysely }}&sivu={{ sivu.next_page_number }}">Vanhemmat →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

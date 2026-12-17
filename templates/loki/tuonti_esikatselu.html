@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block otsikko %}Tuonnin esikatselu – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Tuonnin esikatselu: {{ tuonti.tiedostonimi }}</h1>
+<div class="kortti">
+  <p>Asema <b>{{ tuonti.asema }}</b>. Kirjauksia {{ yhteenveto.yhteensa }}, joista
+  {{ yhteenveto.omiin_asemiin }} harjoituksen omiin asemiin, {{ yhteenveto.kaksoiskappaleita }} jo lokissa ja
+  {{ yhteenveto.virheellisia }} huomautuksen kanssa.</p>
+  {% if tuonti.tila == "esikatselu" %}
+  <form method="post" class="toiminnot">{% csrf_token %}
+    <label><input type="checkbox" name="kaksoiskappaleet" value="tuo"> Tuo myös kaksoiskappaleet</label>
+    <button>Tallenna lokiin</button>
+    <button name="peru" value="1" class="toissijainen">Peru</button>
+  </form>
+  <p class="heikko">Rivit, joilta puuttuu aika, kutsu tai lähetelaji, ohitetaan.</p>
+  {% else %}<p>Tämä tuonti on jo {{ tuonti.get_tila_display }}.</p>{% endif %}
+</div>
+<div class="taulukko"><table>
+  <tr><th>#</th><th>Aika (UTC)</th><th>Kutsu</th><th>Oma asema?</th><th class="nro">MHz</th><th>Kaista</th><th>Laji</th><th>RST</th><th>Tulos</th><th>Huomautukset</th></tr>
+  {% for r in tuonti.rivit %}
+  <tr{% if r.kaksoiskappale %} class="heikko"{% endif %}>
+    <td class="nro">{{ forloop.counter }}</td>
+    <td class="mono">{{ r.kentat.aika_alku|default:"?"|slice:":16" }}</td>
+    <td class="mono">{{ r.kentat.vasta_kutsu }}</td><td>{{ r.vasta_asema }}</td>
+    <td class="nro mono">{{ r.kentat.taajuus_mhz|default_if_none:"" }}</td><td>{{ r.kentat.kaista|default:"" }}</td>
+    <td>{{ r.kentat.lahetelaji }}</td><td class="mono">{{ r.kentat.rst_lahetetty }}/{{ r.kentat.rst_vastaanotettu }}</td>
+    <td>{{ r.kentat.tulos }}</td>
+    <td>{% if r.kaksoiskappale %}Jo lokissa. {% endif %}{{ r.virheet|join:" " }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ harjoitus.nimi }} – Yhteysloki{% endblock %}
+{% block sisalto %}
+<h1>{{ harjoitus.nimi }}</h1>
+<div class="kortti">
+  <p><b>Aika (UTC):</b> {{ harjoitus.alku|date:"Y-m-d H:i"|default:"?" }} – {{ harjoitus.loppu|date:"Y-m-d H:i"|default:"?" }}
+  {% if harjoitus.edellinen %}<br><b>Edellinen harjoitus:</b> <a href="{{ harjoitus.edellinen.get_absolute_url }}">{{ harjoitus.edellinen }}</a>{% endif %}
+  {% if harjoitus.johto.exists %}<br><b>Johto:</b> {{ harjoitus.johto.all|join:", " }}{% endif %}</p>
+  {% if harjoitus.kuvaus %}<p>{{ harjoitus.kuvaus|linebreaksbr }}</p>{% endif %}
+  {% if harjoitus.tavoitteet %}<p><b>Tavoitteet:</b><br>{{ harjoitus.tavoitteet|linebreaksbr }}</p>{% endif %}
+  {% if voi_muokata %}<a class="nappi toissijainen" href="{% url 'harjoitukset:muokkaa' harjoitus.tunnus %}">Muokkaa harjoitusta</a>{% endif %}
+</div>
+<h2>Asemat</h2>
+{% if voi_muokata %}<div class="toiminnot"><a class="nappi" href="{% url 'harjoitukset:asema_uusi' harjoitus.tunnus %}">Lisää asema</a></div>{% endif %}
+<div class="taulukko"><table>
+  <tr><th>Asema</th><th>Kutsut</th><th>Tyyppi</th><th>MGRS</th><th>Lokaattori</th><th>Vastaava</th><th class="nro">Kirjauksia</th><th class="nro">Onnistuneita</th></tr>
+  {% for a in asemat %}
+  <tr>
+    <td><a href="{{ a.get_absolute_url }}">{{ a.tunnus }}</a></td><td class="mono">{{ a.kutsut }}</td><td>{{ a.get_tyyppi_display }}</td>
+    <td class="mono">{{ a.sijainti.mgrs|default:"–" }}</td><td class="mono">{{ a.sijainti.lokaattori|default:"" }}</td>
+    <td>{{ a.vastaava|default:"" }}</td><td class="nro">{{ a.kirjauksia }}</td><td class="nro">{{ a.onnistuneita }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="heikko">Ei asemia.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}
