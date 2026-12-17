@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "tili",
     "harjoitukset",
     "loki",
+    "tiedotteet",
 ]
 
 MIDDLEWARE = [
@@ -54,6 +55,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "tili.middleware.VaadiKirjautuminen",
+    "harjoitukset.valinta.ValittuHarjoitus",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -70,6 +72,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "harjoitukset.valinta.konteksti",
+                "tiedotteet.konteksti.tiedotteet",
             ],
         },
     },
@@ -113,7 +117,7 @@ STORAGES = {
     },
 }
 MEDIA_ROOT = DATA_DIR / "media"
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 
 # Karttatiedosto (PMTiles). Tarjoillaan sovelluksen kautta vain kirjautuneille.
 KARTTA_DIR = Path(os.environ.get("KARTTA_DIR", DATA_DIR / "kartta"))

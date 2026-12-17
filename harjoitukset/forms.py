@@ -14,7 +14,7 @@ def _kayttajat():
 class HarjoitusLomake(forms.ModelForm):
     class Meta:
         model = Harjoitus
-        fields = ["nimi", "tunnus", "alku", "loppu", "edellinen", "kuvaus", "tavoitteet", "johto", "lukittu"]
+        fields = ["nimi", "tunnus", "kuvake", "alku", "loppu", "edellinen", "kuvaus", "tavoitteet", "johto", "lukittu"]
         widgets = {"alku": DT, "loppu": DT, "johto": forms.CheckboxSelectMultiple}
 
     def __init__(self, *args, **kwargs):
@@ -27,16 +27,18 @@ class HarjoitusLomake(forms.ModelForm):
 class AsemaLomake(forms.ModelForm):
     koordinaatti = forms.CharField(
         required=False, max_length=100,
-        help_text="MGRS, WGS84, ETRS-TM35FIN tai Maidenhead. Esim. 35V LG 85700 72126 tai 60.17, 24.94",
+        help_text="WGS84 asteina, minuutteina ja sekunteina (esim. 65°00'36\"N 25°28'12\"E), desimaaliasteina, MGRS, Maidenhead tai ETRS-TM35FIN.",
     )
     korkeus_m = forms.FloatField(label="Korkeus merenpinnasta (m)", required=False)
     sijainti_kuvaus = forms.CharField(label="Paikan kuvaus / ajo-ohje", required=False, widget=forms.Textarea(attrs={"rows": 2}))
     maasto = forms.CharField(label="Maasto ja esteet", required=False, widget=forms.Textarea(attrs={"rows": 2}))
     lahde = forms.CharField(label="Paikannuksen lähde", required=False, max_length=100)
+    kulku = forms.CharField(label="Kulkuyhteys ja pysäköinti", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    lupa = forms.CharField(label="Lupa / maanomistajan yhteystieto", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     class Meta:
         model = Asema
-        fields = ["tunnus", "kutsut", "tyyppi", "vastaava", "operaattorit", "alku", "loppu"]
+        fields = ["tunnus", "kutsut", "tyyppi", "vastaava", "operaattorit", "operaattorit_muut", "alku", "loppu", "kortin_taytto"]
         widgets = {"alku": DT, "loppu": DT, "operaattorit": forms.CheckboxSelectMultiple}
 
     def __init__(self, *args, harjoitus=None, **kwargs):
@@ -47,11 +49,13 @@ class AsemaLomake(forms.ModelForm):
         sijainti = getattr(self.instance, "sijainti", None) if self.instance.pk else None
         if sijainti:
             self.initial.update(
-                koordinaatti=sijainti.syotetty or sijainti.mgrs,
+                koordinaatti=sijainti.syotetty or sijainti.dms,
                 korkeus_m=sijainti.korkeus_m,
                 sijainti_kuvaus=sijainti.kuvaus,
                 maasto=sijainti.maasto,
                 lahde=sijainti.lahde,
+                kulku=sijainti.kulku,
+                lupa=sijainti.lupa,
             )
 
     def clean_tunnus(self):
@@ -97,8 +101,169 @@ class AsemaLomake(forms.ModelForm):
                     kuvaus=self.cleaned_data.get("sijainti_kuvaus", ""),
                     maasto=self.cleaned_data.get("maasto", ""),
                     lahde=self.cleaned_data.get("lahde", ""),
+                    kulku=self.cleaned_data.get("kulku", ""),
+                    lupa=self.cleaned_data.get("lupa", ""),
                 ),
             )
         elif not self.cleaned_data["koordinaatti"]:
             Sijainti.objects.filter(asema=asema).delete()
         return asema
+
+
+# --- Asemakortti ------------------------------------------------------------------
+
+from django.forms import inlineformset_factory  # noqa: E402
+
+from .models import Akku, Antenni, Havainto, Kuva, Radio, Sahko, Suunnitelma, Syotto, Viestiperusteet  # noqa: E402
+
+PIENI = forms.Textarea(attrs={"rows": 2})
+
+
+class KortinPerustiedot(forms.ModelForm):
+    class Meta:
+        model = Asema
+        fields = ["radio_lisalaitteet", "antenni_masto", "antenni_pystytys", "syotto_varaosat"]
+        widgets = {"radio_lisalaitteet": PIENI, "antenni_masto": PIENI, "syotto_varaosat": PIENI}
+
+
+class SahkoLomake(forms.ModelForm):
+    class Meta:
+        model = Sahko
+        exclude = ["asema"]
+        widgets = {"maadoitus": PIENI, "aggregaatti": PIENI}
+
+
+class SuunnitelmaLomake(forms.ModelForm):
+    class Meta:
+        model = Suunnitelma
+        exclude = ["asema"]
+        widgets = {k: PIENI for k in ["taajuudet", "vastaasemat", "aikataulu", "varayhteydet"]}
+
+
+class HavaintoLomake(forms.ModelForm):
+    class Meta:
+        model = Havainto
+        exclude = ["asema"]
+        widgets = {k: PIENI for k in ["toimi", "ongelmat", "hairiot", "saa", "varusteet", "ensi_kerralla"]}
+
+
+class AntenniLomake(forms.ModelForm):
+    class Meta:
+        model = Antenni
+        exclude = ["asema"]
+
+    def __init__(self, *args, asema=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["radio"].queryset = Radio.objects.filter(asema=asema) if asema else Radio.objects.none()
+
+
+RadioRivit = inlineformset_factory(Asema, Radio, exclude=["asema"], extra=1, can_delete=True)
+AntenniRivit = inlineformset_factory(Asema, Antenni, form=AntenniLomake, extra=1, can_delete=True)
+SyottoRivit = inlineformset_factory(Asema, Syotto, exclude=["asema"], extra=1, can_delete=True)
+AkkuRivit = inlineformset_factory(Asema, Akku, exclude=["asema"], extra=1, can_delete=True)
+
+
+class Monta(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MontaKuvaa(forms.ImageField):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", Monta(attrs={"accept": "image/*", "multiple": True}))
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        yksi = super().clean
+        if isinstance(data, (list, tuple)):
+            return [yksi(d, initial) for d in data]
+        return [yksi(data, initial)]
+
+
+class KuvaLomake(forms.Form):
+    kuvat = MontaKuvaa(label="Kuvat", help_text="Voit valita useita kuvia kerralla. Puhelimella voit ottaa kuvan suoraan.")
+    kuvaus = forms.CharField(label="Mitä kuvassa", max_length=255, required=False)
+    suunta = forms.CharField(label="Suunta / kuvauspaikka", max_length=100, required=False)
+
+    def clean_kuvat(self):
+        kuvat = self.cleaned_data["kuvat"]
+        for k in kuvat:
+            if k.size > 25 * 1024 * 1024:
+                raise forms.ValidationError(f"{k.name} on liian suuri (enintään 25 Mt).")
+        return kuvat
+
+
+class KuvanTiedot(forms.ModelForm):
+    class Meta:
+        model = Kuva
+        fields = ["kuvaus", "suunta"]
+
+
+class ViestiperusteLomake(forms.Form):
+    tiedosto = forms.FileField(label="Excel-tiedosto (.xlsx)")
+    muutokset = forms.CharField(label="Muutokset edelliseen versioon", required=False, widget=PIENI)
+
+    def clean_tiedosto(self):
+        t = self.cleaned_data["tiedosto"]
+        if not t.name.lower().endswith((".xlsx", ".xlsm")):
+            raise forms.ValidationError("Tuettu muoto on .xlsx. Tallenna vanha .xls-tiedosto Excelissä .xlsx-muotoon.")
+        if t.size > 20 * 1024 * 1024:
+            raise forms.ValidationError("Tiedosto on liian suuri.")
+        return t
+
+
+# --- Päivystysvuorot ------------------------------------------------------------------
+
+from django.contrib.auth import get_user_model as _gum  # noqa: E402
+
+from .models import Tarkistuskohta, Vuoro  # noqa: E402
+
+
+class VuoroLomake(forms.ModelForm):
+    class Meta:
+        model = Vuoro
+        fields = ["paivystaja", "paivystaja_nimi", "alku", "loppu", "huomiot"]
+        widgets = {"alku": DT, "loppu": DT, "huomiot": PIENI}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["paivystaja"].queryset = _gum().objects.filter(is_active=True).order_by("username")
+
+    def clean(self):
+        d = super().clean()
+        if not d.get("paivystaja") and not d.get("paivystaja_nimi"):
+            raise forms.ValidationError("Valitse päivystäjä tai kirjoita nimi.")
+        if d.get("alku") and d.get("loppu") and d["loppu"] < d["alku"]:
+            self.add_error("loppu", "Loppu on ennen alkua.")
+        return d
+
+
+class VuoronvaihtoLomake(forms.Form):
+    aika = forms.DateTimeField(label="Vaihdon aika (UTC)", widget=DT)
+    paivystaja = forms.ModelChoiceField(queryset=None, required=False, label="Uusi päivystäjä")
+    paivystaja_nimi = forms.CharField(max_length=100, required=False, label="tai nimi/kutsu", help_text="Jos päivystäjällä ei ole tunnusta.")
+    siirtyvat_tiedot = forms.CharField(
+        label="Siirtyvät tiedot", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Mitä seuraavan päivystäjän pitää tietää: avoimet asiat, sovitut yhteydet, viat.",
+    )
+
+    def __init__(self, *args, kohdat=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["paivystaja"].queryset = _gum().objects.filter(is_active=True).order_by("username")
+        self.kohdat = list(kohdat)
+        for k in self.kohdat:
+            self.fields[f"kohta_{k.pk}"] = forms.BooleanField(required=False, label=k.teksti)
+            self.fields[f"huom_{k.pk}"] = forms.CharField(required=False, max_length=255, label="huomio")
+
+    def clean(self):
+        d = super().clean()
+        if not d.get("paivystaja") and not d.get("paivystaja_nimi"):
+            raise forms.ValidationError("Valitse uusi päivystäjä tai kirjoita nimi.")
+        return d
+
+    def kohtarivit(self):
+        return [(k, self[f"kohta_{k.pk}"], self[f"huom_{k.pk}"]) for k in self.kohdat]
+
+
+TarkistuslistaRivit = inlineformset_factory(
+    Harjoitus, Tarkistuskohta, fields=["teksti", "jarjestys", "aktiivinen"], extra=2, can_delete=True
+)

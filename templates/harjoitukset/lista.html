@@ -1,17 +1,17 @@
 {% extends "base.html" %}
+{% block otsikko %}Valitse harjoitus – Yhteysloki{% endblock %}
 {% block sisalto %}
-<h1>Harjoitukset</h1>
-{% if user.is_staff %}<div class="toiminnot"><a class="nappi" href="{% url 'harjoitukset:uusi' %}">Uusi harjoitus</a></div>{% endif %}
-<div class="taulukko"><table>
-  <tr><th>Harjoitus</th><th>Alkaa (UTC)</th><th>Päättyy (UTC)</th><th class="nro">Asemia</th><th class="nro">Kirjauksia</th><th></th></tr>
+<h1>Valitse harjoitus</h1>
+<p class="heikko">Valittu harjoitus pysyy auki, kunnes poistut siitä kohdasta Asetukset.</p>
+<div class="valinta">
   {% for h in harjoitukset %}
-  <tr>
-    <td><a href="{{ h.get_absolute_url }}">{{ h.nimi }}</a>{% if h.lukittu %} <span class="heikko">(lukittu)</span>{% endif %}</td>
-    <td>{{ h.alku|date:"Y-m-d H:i"|default:"–" }}</td><td>{{ h.loppu|date:"Y-m-d H:i"|default:"–" }}</td>
-    <td class="nro">{{ h.asemia }}</td><td class="nro">{{ h.yhteyksia }}</td>
-    <td><a href="{% url 'loki:loki' h.tunnus %}">Loki</a> · <a href="{% url 'loki:kartta' h.tunnus %}">Kartta</a></td>
-  </tr>
-  {% empty %}<tr><td colspan="6" class="heikko">Ei vielä harjoituksia.{% if user.is_staff %} Luo ensimmäinen yllä olevasta napista.{% endif %}</td></tr>
+  <a class="harjoituskortti" href="{{ h.get_absolute_url }}">
+    {% if h.kuvake %}<img src="{{ h.kuvake.url }}" alt="">{% else %}<span class="tyhjakuvake">{{ h.nimi|slice:":1"|upper }}</span>{% endif %}
+    <span><b>{{ h.nimi }}</b>
+      <span class="heikko">{{ h.alku|date:"Y-m-d"|default:"" }}{% if h.lukittu %} · lukittu{% endif %}<br>{{ h.asemia }} asemaa · {{ h.yhteyksia }} kirjausta</span></span>
+  </a>
+  {% empty %}<p class="heikko">Ei vielä harjoituksia.</p>
   {% endfor %}
-</table></div>
+</div>
+{% if user.is_staff %}<div class="toiminnot"><a class="nappi" href="{% url 'harjoitukset:uusi' %}">Uusi harjoitus</a></div>{% endif %}
 {% endblock %}

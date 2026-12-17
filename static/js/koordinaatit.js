@@ -13,7 +13,7 @@
       .then((d) => {
         esikatselu.textContent = "";
         if (d.virhe) { esikatselu.textContent = d.virhe; return; }
-        for (const [nimi, arvo] of [["MGRS", d.mgrs], ["WGS84", d.wgs84], ["TM35FIN", d.tm35fin], ["Lokaattori", d.lokaattori]]) {
+        for (const [nimi, arvo] of [["WGS84", d.dms], ["MGRS", d.mgrs], ["Lokaattori", d.lokaattori], ["Desimaalit", d.wgs84], ["TM35FIN", d.tm35fin]]) {
           const b = document.createElement("b");
           b.textContent = nimi + ": ";
           esikatselu.append(b, arvo + "   ");

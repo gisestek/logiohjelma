@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block otsikko %}Muokkaa asemakorttia {{ asema.tunnus }}{% endblock %}
+{% block sisalto %}
+<h1>Asemakortti {{ asema.tunnus }}: laitteet, sähkö, suunnitelma ja havainnot</h1>
+<p class="heikko">Perustiedot ja sijainti muokataan <a href="{% url 'harjoitukset:asema_muokkaa' harjoitus.tunnus asema.pk %}">perustietolomakkeella</a>. Rivinumerot (R1, A1, S1, B1) syntyvät automaattisesti, jos jätät ne tyhjiksi. Antennin voi liittää radioon, kun radio on tallennettu.</p>
+<form method="post" class="lomake">{% csrf_token %}
+  <div class="kortti kortinosa"><h2>3. Radiot</h2>
+    {% include "harjoitukset/_rivit.html" with rivit=radiot %}
+    <p>{{ perus.radio_lisalaitteet.label_tag }}{{ perus.radio_lisalaitteet }}<span class="helptext">{{ perus.radio_lisalaitteet.help_text }}</span></p>
+  </div>
+  <div class="kortti kortinosa"><h2>4. Antennit</h2>
+    {% include "harjoitukset/_rivit.html" with rivit=antennit %}
+    <p>{{ perus.antenni_masto.label_tag }}{{ perus.antenni_masto }}</p>
+    <p>{{ perus.antenni_pystytys.label_tag }}{{ perus.antenni_pystytys }}</p>
+  </div>
+  <div class="kortti kortinosa"><h2>5. Syöttöjohdot ja liittimet</h2>
+    {% include "harjoitukset/_rivit.html" with rivit=syotot %}
+    <p>{{ perus.syotto_varaosat.label_tag }}{{ perus.syotto_varaosat }}</p>
+  </div>
+  <div class="kortti kortinosa"><h2>6. Sähkö ja akut</h2>
+    <div class="ruudukko">{% for f in sahko %}<p>{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</p>{% endfor %}</div>
+    <h3>Akut</h3>
+    {% include "harjoitukset/_rivit.html" with rivit=akut %}
+  </div>
+  <div class="kortti kortinosa"><h2>7. Taajuudet ja yhteyssuunnitelma</h2>
+    <div class="ruudukko">{% for f in suunnitelma %}<p>{{ f.label_tag }}{{ f }}{{ f.errors }}</p>{% endfor %}</div>
+  </div>
+  <div class="kortti kortinosa"><h2>9. Havainnot</h2>
+    <div class="ruudukko">{% for f in havainto %}<p>{{ f.label_tag }}{{ f }}{{ f.errors }}</p>{% endfor %}</div>
+  </div>
+  <div class="toiminnot">
+    <button>Tallenna</button>
+    <button name="jatka" value="1" class="toissijainen">Tallenna ja jatka muokkausta</button>
+    <a href="{{ asema.get_absolute_url }}">Peruuta</a>
+  </div>
+</form>
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/rivit.js' %}"></script>{% endblock %}

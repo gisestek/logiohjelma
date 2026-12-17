@@ -11,7 +11,7 @@
         <span class="helptext">{{ kentta.help_text }}</span>{{ kentta.errors }}
         <span id="koordinaattiesikatselu" class="koordinaatit" data-url="{% url 'harjoitukset:koordinaatti' %}"></span>
         <button type="button" class="toissijainen" id="oma-sijainti">Käytä laitteen sijaintia</button></p>
-      {% elif kentta.name == "operaattorit" or kentta.name == "sijainti_kuvaus" or kentta.name == "maasto" %}
+      {% elif kentta.name == "operaattorit" or kentta.name == "sijainti_kuvaus" or kentta.name == "maasto" or kentta.name == "kulku" or kentta.name == "lupa" %}
       <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
       {% else %}
       <p>{{ kentta.label_tag }}{{ kentta }}{% if kentta.help_text %}<span class="helptext">{{ kentta.help_text }}</span>{% endif %}{{ kentta.errors }}</p>

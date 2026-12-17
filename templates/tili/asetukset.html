@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block otsikko %}Asetukset – Yhteysloki{% endblock %}
+{% block sisalto %}
+<h1>Asetukset</h1>
+<div class="kortti">
+  <h2 style="margin-top:0">Harjoitus</h2>
+  {% if valittu_harjoitus %}
+    <p>Olet harjoituksessa <b>{{ valittu_harjoitus.nimi }}</b>. Kaikki näkymät avautuvat tähän harjoitukseen, kunnes poistut siitä.</p>
+    <form method="post" action="{% url 'harjoitukset:poistu' %}">{% csrf_token %}<button class="toissijainen">Poistu harjoituksesta</button></form>
+  {% else %}
+    <p>Et ole valinnut harjoitusta. <a href="{% url 'harjoitukset:lista' %}">Valitse harjoitus</a>.</p>
+  {% endif %}
+</div>
+<div class="kortti">
+  <h2 style="margin-top:0">Tili</h2>
+  <p>Käyttäjätunnus: <b>{{ user.get_username }}</b><br>
+  Kaksivaiheinen tunnistautuminen: {% if otp_kaytossa %}käytössä{% else %}ei käytössä{% endif %}</p>
+  <p><a class="nappi toissijainen" href="{% url 'tili:salasana' %}">Vaihda salasana</a></p>
+</div>
+{% endblock %}

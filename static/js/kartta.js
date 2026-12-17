@@ -158,7 +158,7 @@
         m.textContent = a.tunnus;
         const sis = document.createElement("div");
         const b = document.createElement("b"); b.textContent = a.tunnus + " (" + a.kutsu + ")";
-        sis.append(b, document.createElement("br"), (a.mgrs || "") + " " + (a.lokaattori || ""));
+        sis.append(b, document.createElement("br"), a.dms || "", document.createElement("br"), (a.mgrs || "") + " · " + (a.lokaattori || ""));
         if (a.url) { const l = document.createElement("a"); l.href = a.url; l.textContent = "Asemakortti"; sis.append(document.createElement("br"), l); }
         new maplibregl.Marker({ element: m }).setLngLat([a.lon, a.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(sis)).addTo(kartta);
         rajat.extend([a.lon, a.lat]);

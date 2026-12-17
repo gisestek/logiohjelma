@@ -1,0 +1,9 @@
+<div class="taulukko"><table class="rivitaulu" data-rivit="{{ rivit.prefix }}">
+  <tr>{% for f in rivit.empty_form.visible_fields %}<th>{% if f.name == "DELETE" %}Poista{% else %}{{ f.label }}{% endif %}</th>{% endfor %}</tr>
+  {{ rivit.management_form }}
+  {% for lomake in rivit %}
+  <tr>{% for f in lomake.visible_fields %}<td>{{ f }}{{ f.errors }}</td>{% endfor %}{% for f in lomake.hidden_fields %}{{ f }}{% endfor %}</tr>
+  {% endfor %}
+</table></div>
+<template data-pohja="{{ rivit.prefix }}"><tr>{% for f in rivit.empty_form.visible_fields %}<td>{{ f }}</td>{% endfor %}{% for f in rivit.empty_form.hidden_fields %}{{ f }}{% endfor %}</tr></template>
+<button type="button" class="toissijainen" data-lisaa-rivi="{{ rivit.prefix }}">Lisää rivi</button>

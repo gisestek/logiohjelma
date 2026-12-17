@@ -14,7 +14,16 @@ Suunnitelma ja tietomalli: [docs/ARKKITEHTUURI.md](docs/ARKKITEHTUURI.md). Asema
 - Yhteyksien vahvistus: kun molemmat asemat kirjaavat saman yhteyden (kutsut ristiin, sama kaista ja lähetelaji, aikaero alle 10 min), kirjaukset paritetaan.
 - ADIF- ja CSV-tuonti esikatselulla ja kaksoiskappaleiden tunnistuksella, ADIF- ja CSV-vienti.
 - Kartta: asemat ja yhteysvälit tilan mukaan väritettyinä (vahvistettu, yksipuolinen, osittain, epäonnistunut katkoviivalla), suodatus kaistan, lähetelajin ja ajan mukaan, aikaliukusäädin.
-- Yhteysvälimatriisi asema × asema kaistoittain.
+- Yhteysvälit: asema × asema -taulukko kaistoittain sekä välikohtainen yhteenveto (etäisyys, suunnat, molempien asemien radioiden mahdolliset lähetelajit, kokeillut ja kokeilematta olevat lajit).
+
+## Ominaisuudet (vaihe 2)
+
+- Harjoituksen valinta kirjautumisen jälkeen ja harjoituksen kuvake. Valinta pysyy, kunnes käyttäjä poistuu harjoituksesta kohdassa Asetukset.
+- Asemakortti kokonaisuudessaan pohjan mukaan: radiot, antennit, syöttöjohdot, sähkö ja akut, yhteyssuunnitelma, havainnot ja kuvat (lisäys selaimesta tai puhelimella, myös useita kerralla). Tulostettava. Aseman voi kopioida edellisestä harjoituksesta pohjaksi.
+- Sijainnit ensisijaisesti WGS84 asteina, minuutteina ja sekunteina; MGRS ja Maidenhead rinnalla.
+- Päivystysvuorot ja vuoronvaihto: ponnahdusikkuna, jossa johdon muokattava tarkistuslista ja siirtyvät tiedot. Vaihdot tallentuvat asemakortille.
+- Viestiperusteet: johto lataa Excel-taulukon (.xlsx), joka näytetään selaimessa välilehtineen. Vanhat versiot säilyvät.
+- Tiedotteet: johto lähettää viestin kaikille tai valituille asemille. Kiireellinen tiedote näkyy kaikilla sivuilla, kunnes se kuitataan. Johto näkee lukukuittaukset.
 
 ## Palvelimen vaatimukset
 
@@ -56,8 +65,8 @@ Kirjaudu osoitteessa `https://<osoite>/`. Ensimmäisellä kirjautumisella palvel
 Karttapohja ladataan kerran palvelimelle. Se irrotetaan Protomapsin avoimesta OpenStreetMap-koonnista vain tarvittavalta alueelta:
 
 ```sh
-scripts/hae_kartta.sh                          # Suomi, zoom 14 (n. 1–2 Gt)
-scripts/hae_kartta.sh 4.0,53.5,35.0,71.5 12    # laajempi alue pienemmällä tarkkuudella
+scripts/hae_kartta.sh                          # Oulusta pohjoiseen (Lappi), zoom 14
+scripts/hae_kartta.sh 19.0,59.3,32.0,70.2 14   # koko Suomi
 ```
 
 Tiedostot tallentuvat hakemistoon `data/kartta/`. Lataus tehdään palvelimelta, joten selaimet eivät koskaan ota yhteyttä ulkopuolisiin karttapalveluihin. Ilman karttapohjaa kartta näyttää asemat ja yhteysvälit tyhjällä taustalla.
@@ -90,9 +99,11 @@ Kopiot tallentuvat hakemistoon `data/varmuuskopiot/`. Ajastetaan esim. cronilla 
 ## Päivitys
 
 ```sh
-git pull
+git pull        # tai kopioi uudet tiedostot palvelimelle
 docker compose up -d --build
 ```
+
+`--build` on tarpeen aina, kun `requirements.txt` muuttuu.
 
 Tietokantamuutokset ajetaan automaattisesti käynnistyksessä.
 

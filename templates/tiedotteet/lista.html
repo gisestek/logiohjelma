@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block otsikko %}Tiedotteet – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Tiedotteet</h1>
+{% if lomake %}
+<details class="kortti lomake" {% if lomake.errors %}open{% endif %}>
+  <summary><b>Lähetä tiedote</b></summary>
+  <form method="post" style="margin-top:.8rem">{% csrf_token %}
+    {{ lomake.as_p }}
+    <p class="heikko">Tiedote näkyy vastaanottajille palvelussa (yläpalkin Tiedotteet-merkki päivittyy minuutin välein). Kiireellinen tiedote näkyy punaisena jokaisella sivulla, kunnes se kuitataan. Sähköpostia tai muita ulkoisia palveluja ei käytetä.</p>
+    <button>Lähetä</button>
+  </form>
+</details>
+{% endif %}
+{% for r in rivit %}
+{% with t=r.tiedote %}
+<div class="kortti tiedote{% if t.kiireellinen %} kiire{% endif %}{% if r.kuitattu %} luettu{% endif %}">
+  <p style="margin-top:0"><b>{{ t.otsikko }}</b>{% if t.kiireellinen %} <span class="tila tila-epaonnistui">kiireellinen</span>{% endif %}<br>
+  <span class="heikko">{{ t.luotu|date:"Y-m-d H:i" }}Z · {{ t.lahettaja|default:"?" }} → {{ t.vastaanottajat_teksti }}</span></p>
+  {% if t.teksti %}<p>{{ t.teksti|linebreaksbr }}</p>{% endif %}
+  {% if r.kuitattu %}<span class="heikko">Kuitattu luetuksi.</span>
+  {% else %}<form method="post" action="{% url 'tiedotteet:kuittaa' harjoitus.tunnus t.pk %}">{% csrf_token %}<button>Kuittaa luetuksi</button></form>{% endif %}
+  {% if r.lukeneet is not None %}
+  <p class="heikko" style="margin-bottom:0">Luettu {{ r.lukeneet|length }}/{{ r.vastaanottajia }}{% if r.lukematta %} · lukematta: {{ r.lukematta|join:", " }}{% endif %}</p>
+  {% endif %}
+</div>
+{% endwith %}
+{% empty %}<p class="heikko">Ei tiedotteita.</p>
+{% endfor %}
+{% endblock %}

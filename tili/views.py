@@ -146,3 +146,8 @@ class SalasananVaihto(PasswordChangeView):
     def form_valid(self, form):
         messages.success(self.request, "Salasana vaihdettu.")
         return super().form_valid(form)
+
+
+def asetukset(request):
+    laitteita = TOTPDevice.objects.devices_for_user(request.user, confirmed=True).count()
+    return render(request, "tili/asetukset.html", {"otp_kaytossa": laitteita > 0})

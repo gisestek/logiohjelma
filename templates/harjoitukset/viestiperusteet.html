@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block otsikko %}Viestiperusteet – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Viestiperusteet</h1>
+{% if nykyinen %}
+  <div class="toiminnot ei-tulostu">
+    <span><b>Versio {{ nykyinen.versio }}</b>{% if nykyinen != uusin %} <span class="tila tila-osittain">vanha versio</span> <a href="{% url 'harjoitukset:viestiperusteet' harjoitus.tunnus %}">Näytä uusin (v{{ uusin.versio }})</a>{% endif %}
+      <span class="heikko">· ladattu {{ nykyinen.ladattu|date:"Y-m-d H:i" }}Z{% if nykyinen.ladannut %}, {{ nykyinen.ladannut }}{% endif %}</span></span>
+    <a class="nappi toissijainen" href="{% url 'harjoitukset:viestiperusteet_lataa' harjoitus.tunnus nykyinen.versio %}">Lataa Excel</a>
+    <button type="button" class="toissijainen" data-tulosta>Tulosta</button>
+  </div>
+  {% if nykyinen.muutokset %}<p class="kortti"><b>Muutokset:</b> {{ nykyinen.muutokset|linebreaksbr }}</p>{% endif %}
+  {% if nykyinen.sisalto|length > 1 %}
+  <div class="vp-valilehdet ei-tulostu">{% for v in nykyinen.sisalto %}<button type="button" data-valilehti="{{ forloop.counter0 }}" {% if forloop.first %}class="valittu"{% endif %}>{{ v.nimi }}</button>{% endfor %}</div>
+  {% endif %}
+  {% for v in nykyinen.sisalto %}
+  <section class="vp-lehti" data-lehti="{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+    <h2>{{ v.nimi }}</h2>
+    <div class="taulukko"><table class="vp-taulu">
+      {% for rivi in v.rivit %}<tr>{% for s in rivi %}{% if s %}<td{% if s.cs %} colspan="{{ s.cs }}"{% endif %}{% if s.rs %} rowspan="{{ s.rs }}"{% endif %}{% if s.b %} class="b"{% endif %}{% if s.bg %} style="background:{{ s.bg }}"{% endif %}>{{ s.t }}</td>{% endif %}{% endfor %}</tr>{% endfor %}
+    </table></div>
+    {% if v.katkaistu %}<p class="heikko">Välilehti on pitkä; näytetään 3000 ensimmäistä riviä. Lataa Excel nähdäksesi kaikki.</p>{% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+  <p class="heikko">Viestiperusteita ei ole vielä ladattu.</p>
+{% endif %}
+
+{% if lomake %}
+<form method="post" enctype="multipart/form-data" class="kortti lomake ei-tulostu" style="max-width:640px;margin-top:1.5rem">{% csrf_token %}
+  <h2 style="margin-top:0">Lataa uusi versio</h2>
+  {{ lomake.as_p }}
+  <p class="heikko">Vanhat versiot säilyvät. Taulukko käsitellään omalla palvelimella.</p>
+  <button>Lataa</button>
+</form>
+{% endif %}
+
+{% if versiot|length > 1 %}
+<h2 class="ei-tulostu">Versiot</h2>
+<table class="ei-tulostu">{% for v in versiot %}<tr><td><a href="{% url 'harjoitukset:viestiperusteet_versio' harjoitus.tunnus v.versio %}">v{{ v.versio }}</a></td><td class="mono">{{ v.ladattu|date:"Y-m-d H:i" }}Z</td><td>{{ v.ladannut|default:"" }}</td><td>{{ v.muutokset|truncatechars:80 }}</td></tr>{% endfor %}</table>
+{% endif %}
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/yleinen.js' %}"></script>{% endblock %}

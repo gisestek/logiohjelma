@@ -40,11 +40,31 @@ class Piste:
     def wgs84(self):
         return f"{self.lat:.6f}, {self.lon:.6f}"
 
+    @property
+    def dms(self):
+        return dms_muotoon(self.lat, self.lon)
+
 
 def _tarkista(lat, lon):
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise KoordinaattiVirhe("Koordinaatit ovat sallitun alueen ulkopuolella.")
     return Piste(lat, lon)
+
+
+# --- WGS84 asteet, minuutit, sekunnit (ensisijainen näyttömuoto) ----------------
+
+def _dms(arvo, pos, neg, leveys):
+    suunta = pos if arvo >= 0 else neg
+    arvo = abs(arvo)
+    kokonaiset = round(arvo * 36000)  # kymmenesosasekunteina
+    asteet, loput = divmod(kokonaiset, 36000)
+    minuutit, kymmenykset = divmod(loput, 600)
+    return f"{asteet:0{leveys}d}°{minuutit:02d}'{kymmenykset / 10:04.1f}\"{suunta}"
+
+
+def dms_muotoon(lat, lon):
+    """Esim. 65°00'36.0"N 025°28'12.0"E"""
+    return f"{_dms(lat, 'N', 'S', 2)} {_dms(lon, 'E', 'W', 3)}"
 
 
 # --- MGRS -----------------------------------------------------------------
@@ -171,7 +191,10 @@ def jasenna(teksti):
     if _MGRS_RE.match(t):
         return mgrs_pisteeksi(t)
 
-    # Asteet-minuutit-sekunnit ilmansuunnin
+    # Asteet-minuutit-sekunnit ilmansuunnin. GPS-laitteiden muoto "N65°00.600' E025°28.200'"
+    # käännetään muotoon, jossa ilmansuunta on lopussa.
+    if re.search(r"[°'′]", t) and re.match(r"^\s*[NSPEWIL]\s*\d", t, re.I):
+        t = re.sub(r"([NSPEWIL])\s*([\d][^NSPEWIL]*)", lambda m: m.group(2).strip() + m.group(1) + " ", t, flags=re.I).strip()
     osat = _DMS_RE.findall(t)
     if len(osat) == 2:
         arvot = {}

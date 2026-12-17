@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 
-from harjoitukset.models import Asema, Harjoitus, Sijainti
+from harjoitukset.models import Antenni, Asema, Harjoitus, Radio, Sijainti
 from loki import vahvistus
 from loki.models import Yhteys
 
@@ -39,6 +39,12 @@ class Command(BaseCommand):
         for tunnus, kutsu, lat, lon in ASEMAT:
             a, _ = Asema.objects.get_or_create(harjoitus=h, tunnus=tunnus, defaults={"kutsut": kutsu, "tyyppi": "siirrettava"})
             Sijainti.objects.update_or_create(asema=a, defaults={"lat": lat, "lon": lon})
+            if not a.radiot.exists():
+                r = Radio.objects.create(
+                    asema=a, malli=rnd.choice(["Icom IC-7300", "Yaesu FT-891", "Elecraft KX3"]), alueet="HF",
+                    lahetelajit=rnd.choice(["SSB, CW, FT8, VARA HF", "SSB, CW", "SSB, FT8"]), teho_max_w=100,
+                )
+                Antenni.objects.create(asema=a, tyyppi=rnd.choice(["NVIS-dipoli", "EFHW", "Inverted V"]), korkeus_m=8, radio=r)
             asemat.append(a)
         alku = h.alku
         for n in range(80):

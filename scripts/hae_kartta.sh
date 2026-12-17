@@ -3,11 +3,11 @@
 # Ajetaan kerran palvelimella. Tämän jälkeen kartta ei hae mitään ulkopuolelta.
 #
 # Käyttö: scripts/hae_kartta.sh [BBOX] [MAXZOOM]
-#   BBOX oletuksena Suomi ja lähialueet: 19.0,59.3,32.0,70.2 (lon_min,lat_min,lon_max,lat_max)
-#   MAXZOOM oletuksena 14 (n. 1–2 Gt). 12 riittää usein ja on selvästi pienempi.
+#   BBOX oletuksena Oulusta pohjoiseen: 19.0,64.6,32.0,70.2 (lon_min,lat_min,lon_max,lat_max)
+#   MAXZOOM oletuksena 14. 12 riittää usein ja on selvästi pienempi.
 set -euo pipefail
 
-BBOX="${1:-19.0,59.3,32.0,70.2}"
+BBOX="${1:-19.0,64.6,32.0,70.2}"
 MAXZOOM="${2:-14}"
 KOHDE="${KARTTA_DIR:-$(dirname "$0")/../data/kartta}"
 PMTILES_VERSIO="1.28.0"

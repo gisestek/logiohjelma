@@ -11,6 +11,9 @@ class KoordinaattiTestit(SimpleTestCase):
             "60.17, 24.94",
             "60,17 24,94",
             "60°10.2'N 24°56.4'E",
+            "60°10'12\"N 24°56'24\"E",
+            "N60°10.200' E024°56.400'",
+            "60°10'12.0\"N 024°56'24.0\"E",
             "N 6672127, E 385700",
             "6672127 385700",
         ]
@@ -23,6 +26,7 @@ class KoordinaattiTestit(SimpleTestCase):
     def test_muunnokset(self):
         p = k.Piste(60.17, 24.94)
         self.assertEqual(p.mgrs, "35V LG 85700 72126")
+        self.assertEqual(p.dms, "60°10'12.0\"N 024°56'24.0\"E")
         self.assertEqual(p.lokaattori, "KP20le")
         self.assertEqual(p.tm35fin, "N 6672127, E 385700")
 

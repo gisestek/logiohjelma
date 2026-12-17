@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block sisalto %}
+<h1>Kuva {{ kuva.nro }} – {{ asema.tunnus }}</h1>
+<div class="kortti">
+  <img src="{{ kuva.tiedosto.url }}" alt="{{ kuva.kuvaus }}" style="max-width:100%;max-height:60vh">
+  <p class="heikko">Ladattu {{ kuva.ladattu|date:"Y-m-d H:i" }}Z{% if kuva.ladannut %}, {{ kuva.ladannut }}{% endif %}</p>
+  <form method="post" class="lomake">{% csrf_token %}
+    {{ lomake.as_p }}
+    <div class="toiminnot">
+      <button>Tallenna</button>
+      <button name="poista" value="1" class="vaara" data-varmista="Poistetaanko kuva pysyvästi?">Poista kuva</button>
+      <a href="{{ asema.get_absolute_url }}#kuvat">Takaisin</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block skriptit %}{% load static %}<script src="{% static 'js/yleinen.js' %}"></script>{% endblock %}

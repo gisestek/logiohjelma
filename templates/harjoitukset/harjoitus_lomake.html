@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block sisalto %}
 <h1>{% if harjoitus %}Muokkaa harjoitusta{% else %}Uusi harjoitus{% endif %}</h1>
-<form method="post" class="kortti lomake">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="kortti lomake">{% csrf_token %}
   {{ lomake.as_p }}
   <p class="heikko">Ajat UTC-aikana.</p>
   <button>Tallenna</button>

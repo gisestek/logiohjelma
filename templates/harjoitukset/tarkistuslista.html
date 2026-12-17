@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load static %}
+{% block sisalto %}
+<h1>Vuoronvaihdon tarkistuslista</h1>
+<p class="heikko">Nämä kohdat näytetään päivystäjälle jokaisessa vuoronvaihdossa kaikilla harjoituksen asemilla. Järjestys pienimmästä suurimpaan. Uusi harjoitus saa pohjaksi edellisen harjoituksen listan.</p>
+<form method="post" class="kortti lomake">{% csrf_token %}
+  {% include "harjoitukset/_rivit.html" with rivit=rivit %}
+  <div class="toiminnot"><button>Tallenna</button></div>
+</form>
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/rivit.js' %}"></script>{% endblock %}

@@ -2,17 +2,34 @@
 {% block otsikko %}Yhteysvälit – {{ harjoitus.nimi }}{% endblock %}
 {% block sisalto %}
 <h1>Yhteysvälit</h1>
-<p class="heikko">Paras saavutettu tila kaistoittain kumpaankin suuntaan kirjatuista yhteyksistä. Luku on kirjausten määrä.</p>
+<p class="heikko">Paras saavutettu tila kaistoittain kumpaankin suuntaan kirjatuista yhteyksistä. Suluissa kirjausten määrä. Etäisyys linnuntietä.</p>
 <div class="taulukko"><table class="matriisi">
   <tr><th></th>{% for a in asemat %}<th>{{ a.tunnus }}</th>{% endfor %}</tr>
   {% for a, rivi in rivit %}
   <tr><th>{{ a.tunnus }}</th>
     {% for solu in rivi %}
       {% if solu is None %}<td class="itse"></td>
-      {% else %}<td>{% for s in solu %}<span class="tila tila-{{ s.tila }}" title="{{ s.tila }}">{{ s.kaista }} ({{ s.lkm }})</span>{% empty %}<span class="heikko">–</span>{% endfor %}</td>{% endif %}
+      {% else %}<td>{% if solu.km is not None %}<div class="heikko">{{ solu.km }} km</div>{% endif %}{% for s in solu.kaistat %}<span class="tila tila-{{ s.tila }}" title="{{ s.tila }}">{{ s.kaista }} ({{ s.lkm }})</span>{% empty %}<span class="heikko">–</span>{% endfor %}</td>{% endif %}
     {% endfor %}
   </tr>
   {% endfor %}
 </table></div>
 <p><span class="tila tila-vahvistettu">vahvistettu</span> <span class="tila tila-yksipuolinen">yksipuolinen</span> <span class="tila tila-osittain">osittain</span> <span class="tila tila-epaonnistui">epäonnistunut</span></p>
+
+<h2>Välit tarkemmin</h2>
+<p class="heikko">Mahdolliset lähetelajit ovat ne, jotka löytyvät molempien asemien radioista asemakortilla. Kokeilematta olevat on merkitty erikseen. Järjestys pisimmästä välistä lyhimpään.</p>
+<div class="taulukko"><table>
+  <tr><th>Väli</th><th class="nro">km</th><th>Suunta</th><th>Mahdolliset lajit</th><th>Kokeillut (kaista, laji)</th><th>Kokeilematta</th></tr>
+  {% for v in yhteenveto %}
+  <tr>
+    <td><b>{{ v.a.tunnus }} – {{ v.b.tunnus }}</b>{% if v.paras %}<br><span class="tila tila-{{ v.paras }}">{% for k, n in tilan_nimi.items %}{% if k == v.paras %}{{ n }}{% endif %}{% endfor %}</span>{% endif %}</td>
+    <td class="nro">{{ v.km|default_if_none:"?" }}</td>
+    <td class="mono">{% if v.suunta_ab is not None %}{{ v.suunta_ab }}° / {{ v.suunta_ba }}°{% endif %}</td>
+    <td>{{ v.mahdolliset|join:", "|default:"–" }}</td>
+    <td>{% for k in v.kokeilut %}<div><span class="tila tila-{{ k.tila }}">{{ k.kaista }} {{ k.laji }}</span> {{ k.onnistuneita }}/{{ k.lkm }} onnistui{% if k.rst %}, RST {{ k.rst }}{% endif %}{% if k.eteneminen %}, {{ k.eteneminen }}{% endif %}{% if k.viimeisin %} <span class="heikko">viim. {{ k.viimeisin|date:"d.m. H:i" }}Z</span>{% endif %}</div>{% empty %}<span class="heikko">Ei kirjauksia</span>{% endfor %}</td>
+    <td>{{ v.kokeilematta|join:", " }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+<p class="heikko">Suunta: ensimmäinen luku on suunta ensimmäiseltä asemalta toiselle, jälkimmäinen takaisin (astetta pohjoisesta).</p>
 {% endblock %}

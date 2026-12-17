@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block sisalto %}
+<h1>{% if vuoro %}Muokkaa vuoroa{% else %}Lisää päivystysvuoro{% endif %} – {{ asema.tunnus }}</h1>
+<form method="post" class="kortti lomake" style="max-width:640px">{% csrf_token %}
+  {{ lomake.as_p }}
+  <div class="toiminnot">
+    <button>Tallenna</button>
+    {% if vuoro %}<button name="poista" value="1" class="vaara" data-varmista="Poistetaanko vuoro?">Poista</button>{% endif %}
+    <a href="{{ asema.get_absolute_url }}#vuorot">Peruuta</a>
+  </div>
+</form>
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/yleinen.js' %}"></script>{% endblock %}

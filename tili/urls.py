@@ -10,4 +10,5 @@ urlpatterns = [
     path("ulos/", views.kirjaudu_ulos, name="kirjaudu_ulos"),
     path("kaksivaiheinen/", views.otp_kayttoonotto, name="otp_kayttoonotto"),
     path("salasana/", views.SalasananVaihto.as_view(), name="salasana"),
+    path("asetukset/", views.asetukset, name="asetukset"),
 ]
