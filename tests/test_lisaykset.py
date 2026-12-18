@@ -71,11 +71,12 @@ class LisaysTestit(TestCase):
         }
         for etuliite in ("radio", "antenni", "syotto", "akku"):
             data.update({f"{etuliite}-TOTAL_FORMS": "1", f"{etuliite}-INITIAL_FORMS": "0", f"{etuliite}-MIN_NUM_FORMS": "0", f"{etuliite}-MAX_NUM_FORMS": "1000"})
-        data.update({"radio-0-malli": "Icom IC-7300", "radio-0-lahetelajit": "SSB, CW, FT8"})
+        data.update({"radio-0-malli": "Icom IC-7300", "radio-0-lahetelajit": ["SSB", "CW", "FT8"], "radio-0-alueet": ["80m", "40m"], "antenni-0-laji": "dipoli"})
         r = self.client.post(url, data)
         self.assertEqual(r.status_code, 302, r.content[:3000] if r.status_code != 302 else "")
         radio = Radio.objects.get(asema=self.a)
         self.assertEqual(radio.nro, "R1")
+        self.assertEqual(radio.lahetelajit, "SSB, CW, FT8")
         self.assertEqual(self.a.sahko.liittimet, "PowerPole")
         self.assertContains(self.client.get(f"/harjoitukset/testi/asemat/{self.a.pk}/"), "Icom IC-7300")
 
@@ -189,7 +190,17 @@ class OperointiTestit(TestCase):
             "taajuus_mhz": "3.6", "lahetelaji": "SSB", "tulos": "onnistui",
         })
         self.assertEqual(Yhteys.objects.get().asema, self.a)
-        self.assertRedirects(self.client.get("/h/testi/loki/"), f"/h/testi/loki/?asema={self.a.pk}", fetch_redirect_response=False)
+        # Operointitilan lokissa vain oman aseman lähtevät kirjaukset, ei vasta-aseman kirjauksia
+        from datetime import datetime, timezone as tz
+
+        Yhteys.objects.create(
+            harjoitus=self.a.harjoitus, asema=self.b, vasta_kutsu="OH2AAA", taajuus_mhz="3.6", lahetelaji="SSB",
+            aika_alku=datetime(2027, 3, 14, 8, 1, tzinfo=tz.utc), kommentti="SAAPUVA",
+        )
+        r = self.client.get("/h/testi/loki/")
+        self.assertContains(r, "OH8BBB")
+        self.assertNotContains(r, "SAAPUVA")
+        self.assertNotContains(self.client.get("/operointi/"), "SAAPUVA")
         self.client.post("/operointi/lopeta/")
         self.assertRedirects(self.client.get("/"), "/h/testi/loki/", fetch_redirect_response=False)
 

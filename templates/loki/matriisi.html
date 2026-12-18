@@ -2,6 +2,10 @@
 {% block otsikko %}Yhteysvälit – {{ harjoitus.nimi }}{% endblock %}
 {% block sisalto %}
 <h1>Yhteysvälit</h1>
+<div class="toiminnot ei-tulostu">
+  <button type="button" class="toissijainen" data-tulosta>Tulosta / PDF</button>
+  {% if voi_vieda %}<a class="nappi toissijainen" href="{% url 'harjoitukset:vienti' harjoitus.tunnus %}">Vie Exceliin (koko harjoitus)</a>{% endif %}
+</div>
 <p class="heikko">Paras saavutettu tila kaistoittain kumpaankin suuntaan kirjatuista yhteyksistä. Suluissa kirjausten määrä. Etäisyys linnuntietä.</p>
 <div class="taulukko"><table class="matriisi">
   <tr><th></th>{% for a in asemat %}<th>{{ a.tunnus }}</th>{% endfor %}</tr>

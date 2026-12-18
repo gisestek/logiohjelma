@@ -1,0 +1,6 @@
+<div class="kk{% if laaja %} kk-laaja{% endif %}{% if k.errors %} kk-virhe{% endif %}">
+  <label for="{{ k.id_for_label }}">{{ k.label }}{% if k.field.required %} <span class="pakollinen" title="pakollinen">*</span>{% endif %}{% if ohje %} <a class="ohjelinkki" href="{% url 'ohjeet:sivu' 'kirjaus' %}#{{ ohje }}" target="_blank" title="Ohje" aria-label="Ohje: {{ k.label }}">?</a>{% endif %}</label>
+  {{ k }}
+  {% if k.help_text %}<span class="helptext">{{ k.help_text }}</span>{% endif %}
+  {{ k.errors }}
+</div>

@@ -1,27 +1,9 @@
 {% extends "base.html" %}
 {% block otsikko %}{% if yhteys %}Muokkaa kirjausta{% else %}Kirjaa yhteys{% endif %} – {{ harjoitus.nimi }}{% endblock %}
 {% block sisalto %}
-<h1>{% if yhteys %}Muokkaa kirjausta{% else %}Kirjaa yhteys tai yritys{% endif %}</h1>
 <div class="kirjauspohja">
 <div>
-<form method="post" class="kortti lomake">{% csrf_token %}
-  {{ lomake.non_field_errors }}
-  <div class="ruudukko">
-    {% for kentta in lomake %}
-      {% if kentta.name == "tulos" %}
-      <div class="leveä tulokset"><label>{{ kentta.label }}</label>{{ kentta }}{{ kentta.errors }}</div>
-      {% elif kentta.name == "huomiot" or kentta.name == "kommentti" %}
-      <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
-      {% else %}
-      <p>{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
-      {% endif %}
-    {% endfor %}
-  </div>
-  <datalist id="kutsut">{% for k in kutsut %}<option value="{{ k }}">{% endfor %}</datalist>
-  <datalist id="lahetelajit">{% for l in lahetelajit %}<option value="{{ l }}">{% endfor %}</datalist>
-  <p class="heikko">Kirjaa myös epäonnistuneet yritykset: valitse tulokseksi "ei onnistunut" ja kerro huomioissa, mitä tapahtui. Ajat UTC.</p>
-  <button>Tallenna</button>
-</form>
+{% include "loki/_kirjauslomake.html" %}
 {% if yhteys %}
   <div class="kortti">
     <p><b>Tila:</b> <span class="tila tila-{{ yhteys.tila }}">{{ yhteys.tila }}</span>

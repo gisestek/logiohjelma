@@ -1,0 +1,71 @@
+{# Yhteinen kirjauslomake: Kirjaa-sivu, muokkaus ja operointitila. #}
+<form method="post" class="kortti lomake kirjaus" novalidate>{% csrf_token %}
+  <div class="kirjaus-otsikko">
+    <h1>{% if yhteys %}Muokkaa kirjausta{% else %}Kirjaa yhteys tai yritys{% endif %}</h1>
+    <a class="nappi toissijainen pieni" href="{% url 'ohjeet:sivu' 'kirjaus' %}" target="_blank">Täyttöohje</a>
+  </div>
+  {% if lomake.errors %}<p class="virheilmoitus">Tarkista punaisella merkityt kohdat.</p>{% endif %}
+  {{ lomake.non_field_errors }}
+  {% for k in lomake.hidden_fields %}{{ k }}{% endfor %}
+
+  <fieldset class="ryhma">
+    <legend>Yhteys</legend>
+    <div class="kentat">
+      {% if not lomake.asema.is_hidden %}{% include "loki/_kentta.html" with k=lomake.asema %}{% endif %}
+      {% include "loki/_kentta.html" with k=lomake.aika_alku ohje="pakolliset" %}
+      {% include "loki/_kentta.html" with k=lomake.vasta_kutsu ohje="pakolliset" %}
+    </div>
+    <div class="kk tulos{% if lomake.tulos.errors %} kk-virhe{% endif %}">
+      <span class="kk-otsikko">Tulos <span class="pakollinen">*</span> <a class="ohjelinkki" href="{% url 'ohjeet:sivu' 'kirjaus' %}#tulos" target="_blank" aria-label="Ohje: tulos">?</a></span>
+      <div class="segmentit">
+        {% for v in lomake.tulos %}<label class="segmentti segmentti-{{ v.data.value }}">{{ v.tag }}<span>{{ v.choice_label|capfirst }}</span></label>{% endfor %}
+      </div>
+      {{ lomake.tulos.errors }}
+    </div>
+  </fieldset>
+
+  <fieldset class="ryhma">
+    <legend>Taajuus ja lähetelaji</legend>
+    <div class="kentat">
+      {% include "loki/_kentta.html" with k=lomake.taajuus_mhz ohje="pakolliset" %}
+      {% include "loki/_kentta.html" with k=lomake.lahetelaji ohje="pakolliset" %}
+      {% include "loki/_kentta.html" with k=lomake.teho_w ohje="teho" %}
+    </div>
+  </fieldset>
+
+  <fieldset class="ryhma">
+    <legend>Raportit</legend>
+    <div class="kentat kapeat">
+      {% include "loki/_kentta.html" with k=lomake.rst_lahetetty ohje="rst" %}
+      {% include "loki/_kentta.html" with k=lomake.rst_vastaanotettu ohje="rst" %}
+    </div>
+  </fieldset>
+
+  <fieldset class="ryhma">
+    <legend>Laitteet</legend>
+    <div class="kentat">
+      {% include "loki/_kentta.html" with k=lomake.kaytetty_radio ohje="laitteet" %}
+      {% include "loki/_kentta.html" with k=lomake.kaytetty_antenni ohje="laitteet" %}
+    </div>
+    {% if not lomake.kaytetty_radio.field.queryset.exists %}<p class="heikko">Radioita ja antenneja ei ole vielä kirjattu asemakortille.</p>{% endif %}
+  </fieldset>
+
+  {% include "loki/_kentta.html" with k=lomake.kommentti laaja=True %}
+
+  <details class="lisatiedot"{% if lisatiedot_auki %} open{% endif %}>
+    <summary>Lisätiedot <span class="heikko">(loppuaika, eteneminen, operaattori, viestit, huomiot)</span></summary>
+    <div class="kentat">
+      {% for k in lomake.lisa_kentat %}
+        {% if k.name == "huomiot" %}{% include "loki/_kentta.html" with k=k laaja=True ohje="lisatiedot" %}
+        {% else %}{% include "loki/_kentta.html" with k=k ohje="lisatiedot" %}{% endif %}
+      {% endfor %}
+    </div>
+  </details>
+
+  <datalist id="kutsut">{% for k in kutsut %}<option value="{{ k }}">{% endfor %}</datalist>
+  <datalist id="lahetelajit">{% for l in lahetelajit %}<option value="{{ l }}">{% endfor %}</datalist>
+  <div class="kirjaus-napit">
+    <button class="tallenna">Tallenna</button>
+    <span class="heikko">Ajat UTC. Kirjaa myös epäonnistuneet yritykset.</span>
+  </div>
+</form>

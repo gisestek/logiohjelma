@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ sivu.otsikko }} – Ohjeet{% endblock %}
+{% block sisalto %}
+<div class="ohjepohja">
+  <nav class="ohjevalikko ei-tulostu">
+    <b><a href="{% url 'ohjeet:hakemisto' %}">Ohjeet</a></b>
+    <ul>{% for s in sivut %}<li{% if s == sivu %} class="valittu"{% endif %}><a href="{{ s.get_absolute_url }}">{{ s.otsikko }}</a></li>{% endfor %}</ul>
+  </nav>
+  <article class="kortti ohje">
+    <h1>{{ sivu.otsikko }}</h1>
+    {{ sisalto }}
+    <p class="heikko">Päivitetty {{ sivu.muokattu|date:"Y-m-d" }}{% if user.is_staff %} · <a href="{% url 'ohjeet:muokkaa' sivu.tunnus %}">Muokkaa ohjetta</a>{% endif %}</p>
+  </article>
+</div>
+{% endblock %}

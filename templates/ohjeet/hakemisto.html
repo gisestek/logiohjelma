@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block otsikko %}Ohjeet – Yhteysloki{% endblock %}
+{% block sisalto %}
+<h1>Ohjeet</h1>
+<div class="kortti">
+  <ol class="ohjelista">{% for s in sivut %}<li><a href="{{ s.get_absolute_url }}">{{ s.otsikko }}</a></li>{% endfor %}</ol>
+  {% if user.is_staff %}<a class="nappi toissijainen" href="{% url 'ohjeet:uusi' %}">Uusi ohjesivu</a>{% endif %}
+</div>
+{% endblock %}

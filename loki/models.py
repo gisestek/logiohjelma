@@ -53,8 +53,14 @@ class Yhteys(models.Model):
         "eteneminen (PROP_MODE)", max_length=20, blank=True,
         help_text="Esim. GWAVE (maa-aalto), NVIS, F2, ES, TR (troposfääri), LOS (näköyhteys)",
     )
-    antenni = models.CharField("käytetty antenni", max_length=100, blank=True)
-    radio = models.CharField("käytetty radio", max_length=100, blank=True)
+    antenni = models.CharField("käytetty antenni (teksti, MY_ANTENNA)", max_length=100, blank=True)
+    radio = models.CharField("käytetty radio (teksti, MY_RIG)", max_length=100, blank=True)
+    kaytetty_radio = models.ForeignKey(
+        "harjoitukset.Radio", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name="radio"
+    )
+    kaytetty_antenni = models.ForeignKey(
+        "harjoitukset.Antenni", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name="antenni"
+    )
 
     tulos = models.CharField(max_length=10, choices=Tulos.choices, default=Tulos.ONNISTUI, db_index=True)
     viesti_tunniste = models.CharField("viestin tunniste", max_length=50, blank=True)
@@ -70,6 +76,7 @@ class Yhteys(models.Model):
     )
 
     lahde = models.CharField(max_length=10, choices=Lahde.choices, default=Lahde.KASIN)
+    tuonti = models.ForeignKey("Tuonti", null=True, blank=True, on_delete=models.SET_NULL, related_name="yhteydet")
     adif_lisakentat = models.JSONField(default=dict, blank=True)
     kirjaaja = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     luotu = models.DateTimeField(auto_now_add=True)
@@ -94,6 +101,10 @@ class Yhteys(models.Model):
         self.lahetelaji = self.lahetelaji.strip().upper()
         if self.taajuus_mhz is not None:
             self.kaista = kaistat.kaista(self.taajuus_mhz)
+        if self.kaytetty_radio_id:
+            self.radio = str(self.kaytetty_radio)[:100]
+        if self.kaytetty_antenni_id:
+            self.antenni = str(self.kaytetty_antenni)[:100]
         super().save(*args, **kwargs)
 
     # --- Johdetut tiedot -------------------------------------------------
@@ -165,6 +176,7 @@ class Tuonti(models.Model):
         ESIKATSELU = "esikatselu", "esikatselu"
         TALLENNETTU = "tallennettu", "tallennettu"
         PERUTTU = "peruttu", "peruttu"
+        KUMOTTU = "kumottu", "kumottu (kirjaukset poistettu)"
 
     harjoitus = models.ForeignKey(Harjoitus, on_delete=models.CASCADE, related_name="tuonnit")
     asema = models.ForeignKey(Asema, on_delete=models.CASCADE, related_name="tuonnit")

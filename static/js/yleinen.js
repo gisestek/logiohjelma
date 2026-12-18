@@ -39,3 +39,26 @@ function lisaaNytNapit(juuri) {
   });
 }
 lisaaNytNapit();
+
+// Valitse kaikki -ruutu taulukon otsikossa
+document.addEventListener("change", (e) => {
+  const kaikki = e.target.closest("[data-valitse-kaikki]");
+  if (!kaikki) return;
+  document.querySelectorAll(`input[type="checkbox"][name="${kaikki.dataset.valitseKaikki}"]`).forEach((r) => (r.checked = kaikki.checked));
+});
+
+// Kenttien näyttäminen valinnan mukaan (esim. energialomake: lähde → kentät)
+(function () {
+  const data = document.getElementById("riippuvuudet");
+  const ohjaaja = document.getElementById("id_lahde");
+  if (!data || !ohjaaja) return;
+  const riippuvuudet = JSON.parse(data.textContent);
+  const paivita = () => {
+    Object.entries(riippuvuudet).forEach(([kentta, arvot]) => {
+      const kaari = document.querySelector(`[data-kentta="${kentta}"]`);
+      if (kaari) kaari.hidden = Boolean(ohjaaja.value) && !arvot.includes(ohjaaja.value);
+    });
+  };
+  ohjaaja.addEventListener("change", paivita);
+  paivita();
+})();

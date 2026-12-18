@@ -224,24 +224,129 @@ class Radio(KortinRivi):
 
 
 class Antenni(KortinRivi):
+    """Antenni määrämuotoisena, jotta tietoja voi käyttää myöhemmin esim. etenemissimulointiin.
+
+    Suunnat ovat asteita pohjoisesta myötäpäivään (0 = pohjoinen, 90 = itä).
+    - Lanka-antenneissa (dipoli, inverted V, EFHW, vaakasilmukka) kirjataan LANGAN suunta 0–179°.
+      Dipolin säteilyn pääsuunnat ovat kohtisuoraan lankaa vastaan (langan suunta ± 90°).
+    - Suunta-antenneissa kirjataan säteilyn PÄÄSUUNTA (pääkeilan atsimuutti) 0–359°.
+    """
+
+    class Laji(models.TextChoices):
+        DIPOLI = "dipoli", "Dipoli (vaaka)"
+        INVERTED_V = "inverted_v", "Inverted V"
+        NVIS = "nvis", "NVIS-dipoli (matala vaakadipoli)"
+        EFHW = "efhw", "Päätesyötetty lanka (EFHW, pitkälanka)"
+        VAAKASILMUKKA = "vaakasilmukka", "Vaakasilmukka (loop)"
+        MAGNEETTISILMUKKA = "magneettisilmukka", "Magneettisilmukka"
+        PYSTY = "pysty", "Pystyantenni / GP"
+        PIISKA = "piiska", "Ajoneuvo- tai reppupiiska"
+        YAGI = "yagi", "Suunta-antenni (yagi, LPDA, moxon)"
+        MUU = "muu", "Muu"
+
+    class Polarisaatio(models.TextChoices):
+        VAAKA = "vaaka", "vaaka"
+        PYSTY = "pysty", "pysty"
+        VINO = "vino", "vino / sekoitettu"
+        YMPYRA = "ympyra", "ympyrä"
+
+    class Kuvio(models.TextChoices):
+        YMPARI = "ympari", "ympärisäteilevä"
+        KAKSI = "kaksi", "kaksisuuntainen (kahdeksikko)"
+        SUUNNATTU = "suunnattu", "suunnattu"
+        NVIS = "nvis", "NVIS (pääosin ylöspäin)"
+
+    # Mitkä lisäkentät kuuluvat millekin antennilajille (lomake näyttää vain nämä)
+    KENTAT_LAJEITTAIN = {
+        "dipoli": ["lanka_suunta_ast", "pituus_m"],
+        "inverted_v": ["lanka_suunta_ast", "pituus_m", "kulma_ast"],
+        "nvis": ["lanka_suunta_ast", "pituus_m"],
+        "efhw": ["lanka_suunta_ast", "pituus_m", "vastapainot"],
+        "vaakasilmukka": ["pituus_m"],
+        "magneettisilmukka": ["atsimuutti_ast", "pituus_m"],
+        "pysty": ["pituus_m", "vastapainot"],
+        "piiska": ["pituus_m", "vastapainot"],
+        "yagi": ["atsimuutti_ast", "vahvistus_dbi", "elementit"],
+        "muu": ["lanka_suunta_ast", "atsimuutti_ast", "pituus_m", "vastapainot", "vahvistus_dbi"],
+    }
+    OLETUKSET = {
+        "dipoli": ("vaaka", "kaksi"),
+        "inverted_v": ("vaaka", "kaksi"),
+        "nvis": ("vaaka", "nvis"),
+        "efhw": ("vino", "kaksi"),
+        "vaakasilmukka": ("vaaka", "ympari"),
+        "magneettisilmukka": ("pysty", "kaksi"),
+        "pysty": ("pysty", "ympari"),
+        "piiska": ("pysty", "ympari"),
+        "yagi": ("vaaka", "suunnattu"),
+    }
+
     ETULIITE = "A"
     asema = models.ForeignKey(Asema, on_delete=models.CASCADE, related_name="antennit")
-    tyyppi = models.CharField(max_length=100, help_text="Dipoli, EFHW, NVIS, GP, yagi…")
+    laji = models.CharField("antennityyppi", max_length=20, choices=Laji.choices, default=Laji.DIPOLI)
+    tyyppi = models.CharField("tarkenne", max_length=100, blank=True, help_text="Vapaa tarkenne, esim. 'G5RV' tai 'trap-dipoli 80/40'")
     malli = models.CharField("malli / oma rakenne", max_length=100, blank=True)
-    alue = models.CharField("taajuusalue", max_length=100, blank=True)
-    korkeus_m = models.DecimalField("korkeus maasta m", max_digits=6, decimal_places=1, null=True, blank=True)
-    suunta = models.CharField("suuntaus / asento", max_length=100, blank=True)
-    mitat = models.CharField("pituus / mitat", max_length=100, blank=True)
-    maadoitus = models.CharField("maadoitus / vastapainot", max_length=200, blank=True)
+    alue = models.CharField("taajuusalue", max_length=100, blank=True, help_text="Esim. 80m, 60m, 40m")
+    polarisaatio = models.CharField(max_length=10, choices=Polarisaatio.choices, blank=True)
+    sateilykuvio = models.CharField("säteilykuvio", max_length=10, choices=Kuvio.choices, blank=True)
+    korkeus_m = models.DecimalField("korkeus maasta m", max_digits=6, decimal_places=1, null=True, blank=True,
+                                    help_text="Syöttöpisteen tai keskikohdan korkeus")
+    lanka_suunta_ast = models.PositiveSmallIntegerField(
+        "langan suunta °", null=True, blank=True,
+        help_text="0–179°. 0 = pohjois–etelä, 90 = itä–länsi. Säteily on voimakkain kohtisuoraan lankaa vastaan.",
+    )
+    atsimuutti_ast = models.PositiveSmallIntegerField(
+        "pääsuunta °", null=True, blank=True, help_text="0–359°, säteilyn pääkeilan suunta (0 = pohjoinen, 90 = itä)"
+    )
+    pituus_m = models.DecimalField("pituus / koko m", max_digits=7, decimal_places=2, null=True, blank=True,
+                                   help_text="Langan kokonaispituus, säteilijän pituus tai silmukan halkaisija")
+    kulma_ast = models.PositiveSmallIntegerField("kärkikulma °", null=True, blank=True, help_text="Inverted V:n haarojen välinen kulma")
+    vahvistus_dbi = models.DecimalField("vahvistus dBi", max_digits=4, decimal_places=1, null=True, blank=True)
+    elementit = models.PositiveSmallIntegerField("elementtejä", null=True, blank=True)
+    vastapainot = models.CharField("vastapainot", max_length=100, blank=True, help_text="Määrä ja pituus, esim. 4 × 10 m")
+    suunta = models.CharField("suuntaus / asento (vanha vapaa kenttä)", max_length=100, blank=True)
+    mitat = models.CharField("pituus / mitat (vanha vapaa kenttä)", max_length=100, blank=True)
+    maadoitus = models.CharField("maadoitus", max_length=200, blank=True)
     swr = models.CharField("SWR mitattu", max_length=100, blank=True)
     radio = models.ForeignKey(Radio, null=True, blank=True, on_delete=models.SET_NULL, related_name="antennit", verbose_name="liitetty radioon")
+    huom = models.CharField("huom.", max_length=255, blank=True)
 
     class Meta(KortinRivi.Meta):
         verbose_name = "antenni"
         verbose_name_plural = "antennit"
 
     def __str__(self):
-        return f"{self.nro} {self.tyyppi}"
+        return f"{self.nro} {self.get_laji_display()}{' ' + self.tyyppi if self.tyyppi else ''}"
+
+    @property
+    def suuntateksti(self):
+        if self.atsimuutti_ast is not None:
+            return f"pääsuunta {self.atsimuutti_ast}°"
+        if self.lanka_suunta_ast is not None:
+            a = self.lanka_suunta_ast % 180
+            return f"lanka {a}°–{a + 180}°, pääsuunnat {(a + 90) % 360}° ja {(a + 270) % 360}°"
+        return self.suunta
+
+    @property
+    def mitat_teksti(self):
+        """Lajin mukaiset mitat yhdellä rivillä kortille ja tulosteeseen."""
+        def luku(x):
+            return f"{x.normalize():f}" if x is not None else ""
+
+        osat = []
+        if self.pituus_m is not None:
+            osat.append(f"{luku(self.pituus_m)} m")
+        if self.kulma_ast is not None:
+            osat.append(f"kärkikulma {self.kulma_ast}°")
+        if self.elementit is not None:
+            osat.append(f"{self.elementit} el.")
+        if self.vahvistus_dbi is not None:
+            osat.append(f"{luku(self.vahvistus_dbi)} dBi")
+        if self.vastapainot:
+            osat.append(f"vastapainot {self.vastapainot}")
+        if self.mitat:
+            osat.append(self.mitat)
+        return ", ".join(osat)
 
 
 class Syotto(KortinRivi):

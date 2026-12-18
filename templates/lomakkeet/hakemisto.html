@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block otsikko %}Lomakkeet – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Asemien lomakkeet{% if oma_asema %}: {{ oma_asema.tunnus }}{% endif %}</h1>
+<p class="heikko">Lomakkeet voi täyttää täällä tai tulostaa A5-vihkoksi ja siirtää myöhemmin palveluun. Paperin ja palvelun kentät ovat samat. <a href="{% url 'ohjeet:sivu' 'lomakkeet' %}" target="_blank">Ohje</a></p>
+<div class="lomakekortit">
+  {% for r in lajit %}
+  <div class="kortti">
+    <h2>{{ r.laji.otsikko }}</h2>
+    <p>{{ r.laji.kuvaus }}</p>
+    <div class="toiminnot">
+      <a class="nappi" href="{% url 'lomakkeet:uusi' harjoitus.tunnus r.laji.tunnus %}">Täytä</a>
+      <a class="nappi toissijainen" href="{% url 'lomakkeet:lista' harjoitus.tunnus r.laji.tunnus %}">Merkinnät ({{ r.lkm }})</a>
+      <a class="nappi toissijainen" href="{% url 'lomakkeet:tulosta' harjoitus.tunnus %}?lomake={{ r.laji.tunnus }}{% if oma_asema %}&asema={{ oma_asema.pk }}{% endif %}" target="_blank">Tulosta A5</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="kortti">
+  <h2 style="margin-top:0">Tulosta A5-vihko</h2>
+  <form method="get" action="{% url 'lomakkeet:tulosta' harjoitus.tunnus %}" target="_blank" class="lomake vihkolomake">
+    <input type="hidden" name="kansi" value="1">
+    <div class="ruudukko">
+      <p><label for="v-asema">Asema (tulostuu sivujen ylälaitaan)</label>
+        <select name="asema" id="v-asema"><option value="">– tyhjä, täytetään käsin –</option>{% for a in asemat %}<option value="{{ a.pk }}"{% if oma_asema == a %} selected{% endif %}>{{ a.tunnus }}</option>{% endfor %}</select></p>
+      <p><label for="v-sivuja">Sivuja kutakin lomaketta</label><input type="number" name="sivuja" id="v-sivuja" value="2" min="1" max="40"></p>
+    </div>
+    <fieldset><legend>Lomakkeet</legend>
+      {% for r in lajit %}<label class="valinta"><input type="checkbox" name="lomake" value="{{ r.laji.tunnus }}" checked> {{ r.laji.otsikko }}</label>{% endfor %}
+    </fieldset>
+    <fieldset><legend>Energialomakkeen versiot</legend>
+      {% for arvo, nimi in energialahteet %}{% if arvo != "akusto" %}<label class="valinta"><input type="checkbox" name="lahde" value="{{ arvo }}" checked> {{ nimi }}</label>{% endif %}{% endfor %}
+      <span class="heikko">Akusto käyttää energiapankin sivua.</span>
+    </fieldset>
+    <button>Avaa tulostettava vihko</button>
+    <p class="heikko">Tulosta A5-paperille, tai A4:lle tulostimen "vihko / booklet" -asetuksella. Selaimen tulostusikkunasta saa myös PDF:n.</p>
+  </form>
+</div>
+{% endblock %}

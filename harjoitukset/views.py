@@ -1,11 +1,12 @@
 import mimetypes
 
+from django.utils import timezone
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Max, Q
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -109,32 +110,61 @@ def _asema(tunnus, pk):
     )
 
 
+def _kortin_tiedot(a):
+    return {
+        "asema": a,
+        "radiot": a.radiot.all(),
+        "antennit": a.antennit.select_related("radio"),
+        "syotot": a.syotot.all(),
+        "akut": a.akut.all(),
+        "sahko": Sahko.objects.filter(asema=a).first(),
+        "suunnitelma": Suunnitelma.objects.filter(asema=a).first(),
+        "havainto": Havainto.objects.filter(asema=a).first(),
+        "kuvat": a.kuvat.all(),
+        "vuorot": a.vuorot.select_related("paivystaja"),
+        "nykyinen_vuoro": a.vuorot.filter(loppu__isnull=True).select_related("paivystaja").first(),
+        "vaihdot": a.vuoronvaihdot.select_related("luovutettu_vuoro__paivystaja", "uusi_vuoro__paivystaja", "kirjaaja")[:20],
+    }
+
+
 def asema(request, tunnus, pk):
     a = _asema(tunnus, pk)
     voi_muokata = a.voi_kirjata(request.user)
-    return render(
-        request,
-        "harjoitukset/asema.html",
+    konteksti = _kortin_tiedot(a)
+    konteksti.update(
         {
-            "asema": a,
             "harjoitus": a.harjoitus,
             "voi_muokata": voi_muokata,
-            "radiot": a.radiot.all(),
-            "antennit": a.antennit.select_related("radio"),
-            "syotot": a.syotot.all(),
-            "akut": a.akut.all(),
-            "sahko": Sahko.objects.filter(asema=a).first(),
-            "suunnitelma": Suunnitelma.objects.filter(asema=a).first(),
-            "havainto": Havainto.objects.filter(asema=a).first(),
-            "kuvat": a.kuvat.all(),
             "kuvalomake": KuvaLomake() if voi_muokata else None,
-            "vuorot": a.vuorot.select_related("paivystaja"),
-            "nykyinen_vuoro": a.vuorot.filter(loppu__isnull=True).select_related("paivystaja").first(),
-            "vaihdot": a.vuoronvaihdot.select_related("luovutettu_vuoro__paivystaja", "uusi_vuoro__paivystaja", "kirjaaja")[:20],
             "vaihtolomake": _vaihtolomake(a) if voi_muokata else None,
             "viimeisimmat": a.yhteydet.select_related("asema", "vasta_asema", "pari")[:20],
-        },
+        }
     )
+    return render(request, "harjoitukset/asema.html", konteksti)
+
+
+def asemakortit_tulosta(request, tunnus):
+    """Kaikki asemakortit yhdellä sivulla tulostettavaksi tai PDF:ksi (selaimen Tulosta → Tallenna PDF:nä)."""
+    h = get_object_or_404(Harjoitus, tunnus=tunnus)
+    asemat = h.asemat.select_related("sijainti", "vastaava").prefetch_related("operaattorit")
+    return render(
+        request, "harjoitukset/kortit_tulosta.html", {"harjoitus": h, "kortit": [_kortin_tiedot(a) for a in asemat]}
+    )
+
+
+def harjoitus_vienti(request, tunnus):
+    """Koko harjoitus Excel-työkirjana. Vain harjoituksen johto."""
+    from .vienti import harjoitus_tyokirja
+
+    h = get_object_or_404(Harjoitus, tunnus=tunnus)
+    if not h.voi_muokata(request.user):
+        raise PermissionDenied
+    leima = timezone.now().strftime("%Y%m%d-%H%M")
+    vastaus = HttpResponse(
+        harjoitus_tyokirja(h), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    vastaus["Content-Disposition"] = f'attachment; filename="{h.tunnus}-harjoitus-{leima}.xlsx"'
+    return vastaus
 
 
 def asema_muokkaa(request, tunnus, pk=None):
@@ -191,7 +221,20 @@ def kortti_muokkaa(request, tunnus, pk):
                 return redirect("harjoitukset:kortti", tunnus=tunnus, pk=a.pk)
             return redirect(a)
         messages.error(request, "Tarkista punaisella merkityt kentät.")
-    return render(request, "harjoitukset/kortti_lomake.html", {"asema": a, "harjoitus": a.harjoitus, **osat, **rivit})
+    from .models import Antenni
+
+    return render(
+        request,
+        "harjoitukset/kortti_lomake.html",
+        {
+            "asema": a,
+            "harjoitus": a.harjoitus,
+            "antennikentat": Antenni.KENTAT_LAJEITTAIN,
+            "antennioletukset": Antenni.OLETUKSET,
+            **osat,
+            **rivit,
+        },
+    )
 
 
 @require_POST

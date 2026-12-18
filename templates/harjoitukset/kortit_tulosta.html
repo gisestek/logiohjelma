@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block otsikko %}Asemakortit – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<div class="toiminnot ei-tulostu">
+  <button type="button" data-tulosta>Tulosta tai tallenna PDF</button>
+  <a class="nappi toissijainen" href="{{ harjoitus.get_absolute_url }}">Takaisin harjoitukseen</a>
+  <span class="heikko">Valitse tulostusikkunasta kohteeksi "Tallenna PDF-tiedostona", jos haluat PDF:n. Jokainen asema alkaa omalta sivultaan.</span>
+</div>
+{% for k in kortit %}
+<section class="tulostekortti">
+  <h1>Asemakortti: {{ k.asema.tunnus }} <span class="heikko">– {{ harjoitus.nimi }}</span></h1>
+  {% include "harjoitukset/_kortin_sisalto.html" with asema=k.asema radiot=k.radiot antennit=k.antennit syotot=k.syotot akut=k.akut sahko=k.sahko suunnitelma=k.suunnitelma havainto=k.havainto kuvat=k.kuvat vuorot=k.vuorot nykyinen_vuoro=k.nykyinen_vuoro vaihdot=k.vaihdot voi_muokata=False kuvalomake=None vaihtolomake=None %}
+</section>
+{% empty %}<p class="heikko">Harjoituksessa ei ole asemia.</p>
+{% endfor %}
+{% endblock %}

@@ -16,6 +16,11 @@
 </div>
 {% if tuonnit %}
 <h2>Aiemmat tuonnit</h2>
-<table>{% for t in tuonnit %}<tr><td class="mono">{{ t.luotu|date:"Y-m-d H:i" }}Z</td><td>{{ t.tiedostonimi }}</td><td>{{ t.asema }}</td><td>{{ t.kayttaja|default:"" }}</td><td>{{ t.get_tila_display }}</td><td class="nro">{{ t.tallennettu_lkm }}</td></tr>{% endfor %}</table>
+<p class="heikko">Jos tiedosto tuotiin väärään harjoitukseen tai väärälle asemalle, <b>Kumoa tuonti</b> poistaa kaikki sen tuomat kirjaukset. Kumota voi tuoja itse tai harjoituksen johto.</p>
+<div class="taulukko"><table>
+<tr><th>Aika (UTC)</th><th>Tiedosto</th><th>Asema</th><th>Tuoja</th><th>Tila</th><th class="nro">Kirjauksia</th><th></th></tr>
+{% for t in tuonnit %}<tr><td class="mono">{{ t.luotu|date:"Y-m-d H:i" }}Z</td><td>{{ t.tiedostonimi }}</td><td>{{ t.asema }}</td><td>{{ t.kayttaja|default:"" }}</td><td>{{ t.get_tila_display }}</td><td class="nro">{{ t.tallennettu_lkm }}</td>
+<td>{% if t.tila == "tallennettu" and t.yhteydet.exists %}<form method="post" action="{% url 'loki:tuonti_kumoa' harjoitus.tunnus t.pk %}" class="inline">{% csrf_token %}<button class="vaara pieni" data-varmista="Poistetaanko kaikki tämän tuonnin kirjaukset ({{ t.tallennettu_lkm }})? Tätä ei voi perua.">Kumoa tuonti</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>
 {% endif %}
 {% endblock %}

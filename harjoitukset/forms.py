@@ -113,8 +113,8 @@ class AsemaLomake(forms.ModelForm):
 # --- Asemakortti ------------------------------------------------------------------
 
 from django.forms import inlineformset_factory  # noqa: E402
+from .models import Akku, Antenni, Havainto, Kuva, Radio, Sahko, Suunnitelma, Syotto  # noqa: E402
 
-from .models import Akku, Antenni, Havainto, Kuva, Radio, Sahko, Suunnitelma, Syotto, Viestiperusteet  # noqa: E402
 
 PIENI = forms.Textarea(attrs={"rows": 2})
 
@@ -147,17 +147,77 @@ class HavaintoLomake(forms.ModelForm):
         widgets = {k: PIENI for k in ["toimi", "ongelmat", "hairiot", "saa", "varusteet", "ensi_kerralla"]}
 
 
+RADION_ALUEET = [
+    "HF yleispeitto 1.6–30 MHz", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m",
+    "6m", "4m", "2m", "70cm", "VHF muu", "UHF muu",
+]
+
+
+def _monivalinta(arvot, nykyinen):
+    """Valintaruudut vakiolistasta. Vanhat vapaatekstiarvot säilyvät valintoina."""
+    olemassa = [a.strip() for a in (nykyinen or "").replace(";", ",").split(",") if a.strip()]
+    kaikki = list(arvot) + [a for a in olemassa if a.upper() not in {x.upper() for x in arvot}]
+    return [(a, a) for a in kaikki]
+
+
+Valintaruudut = forms.CheckboxSelectMultiple
+
+
+class RadioLomake(forms.ModelForm):
+    alueet = forms.MultipleChoiceField(label="Taajuusalueet", required=False, widget=Valintaruudut)
+    lahetelajit = forms.MultipleChoiceField(label="Lähetelajit", required=False, widget=Valintaruudut)
+
+    class Meta:
+        model = Radio
+        fields = ["nro", "malli", "tunniste", "alueet", "lahetelajit", "teho_max_w", "ohjelmisto", "huom"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from loki.kaistat import YLEISET_LAHETELAJIT
+
+        alueet = self.instance.alueet if self.instance.pk else ""
+        lajit = self.instance.lahetelajit if self.instance.pk else ""
+        self.fields["alueet"].choices = _monivalinta(RADION_ALUEET, alueet)
+        self.fields["lahetelajit"].choices = _monivalinta([l for l in YLEISET_LAHETELAJIT if l != "MUU"], lajit)
+        if self.instance.pk:
+            self.initial["alueet"] = [a.strip() for a in alueet.replace(";", ",").split(",") if a.strip()]
+            valinnat = {c.upper(): c for c, _ in self.fields["lahetelajit"].choices}
+            self.initial["lahetelajit"] = [
+                valinnat.get(l.strip().upper(), l.strip()) for l in lajit.replace(";", ",").split(",") if l.strip()
+            ]
+
+    def clean_alueet(self):
+        return ", ".join(self.cleaned_data["alueet"])
+
+    def clean_lahetelajit(self):
+        return ", ".join(self.cleaned_data["lahetelajit"])
+
+
 class AntenniLomake(forms.ModelForm):
     class Meta:
         model = Antenni
-        exclude = ["asema"]
+        fields = [
+            "nro", "laji", "tyyppi", "malli", "alue", "radio", "polarisaatio", "sateilykuvio", "korkeus_m",
+            "lanka_suunta_ast", "atsimuutti_ast", "pituus_m", "kulma_ast", "vahvistus_dbi", "elementit",
+            "vastapainot", "maadoitus", "swr", "huom",
+        ]
 
     def __init__(self, *args, asema=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["radio"].queryset = Radio.objects.filter(asema=asema) if asema else Radio.objects.none()
+        self.fields["lanka_suunta_ast"].widget.attrs.update(min=0, max=179)
+        self.fields["atsimuutti_ast"].widget.attrs.update(min=0, max=359)
+
+    def clean_lanka_suunta_ast(self):
+        v = self.cleaned_data["lanka_suunta_ast"]
+        return v % 180 if v is not None else None
+
+    def clean_atsimuutti_ast(self):
+        v = self.cleaned_data["atsimuutti_ast"]
+        return v % 360 if v is not None else None
 
 
-RadioRivit = inlineformset_factory(Asema, Radio, exclude=["asema"], extra=1, can_delete=True)
+RadioRivit = inlineformset_factory(Asema, Radio, form=RadioLomake, extra=1, can_delete=True)
 AntenniRivit = inlineformset_factory(Asema, Antenni, form=AntenniLomake, extra=1, can_delete=True)
 SyottoRivit = inlineformset_factory(Asema, Syotto, exclude=["asema"], extra=1, can_delete=True)
 AkkuRivit = inlineformset_factory(Asema, Akku, exclude=["asema"], extra=1, can_delete=True)

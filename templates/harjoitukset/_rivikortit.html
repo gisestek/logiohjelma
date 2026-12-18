@@ -1,0 +1,19 @@
+{# Toistuvat rivit kortteina (toimii myös puhelimella). Antenneille kentät näytetään tyypin mukaan. #}
+<div class="rivikortit" data-rivit="{{ rivit.prefix }}">
+  {{ rivit.management_form }}
+  {{ rivit.non_form_errors }}
+  {% for lomake in rivit %}
+  <fieldset class="rivikortti" data-rivi>
+    {{ lomake.non_field_errors }}
+    <div class="ruudukko">
+      {% for f in lomake.visible_fields %}
+        {% if f.name == "DELETE" %}<p class="poista"><label>{{ f }} Poista tämä rivi</label></p>
+        {% else %}<p data-kentta="{{ f.name }}"{% if f.name == "alueet" or f.name == "lahetelajit" %} class="leveä"{% endif %}>{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</p>{% endif %}
+      {% endfor %}
+    </div>
+    {% for f in lomake.hidden_fields %}{{ f }}{% endfor %}
+  </fieldset>
+  {% endfor %}
+</div>
+<template data-pohja="{{ rivit.prefix }}"><fieldset class="rivikortti" data-rivi><div class="ruudukko">{% for f in rivit.empty_form.visible_fields %}{% if f.name == "DELETE" %}<p class="poista"><label>{{ f }} Poista tämä rivi</label></p>{% else %}<p data-kentta="{{ f.name }}"{% if f.name == "alueet" or f.name == "lahetelajit" %} class="leveä"{% endif %}>{{ f.label_tag }}{{ f }}{% if f.help_text %}<span class="helptext">{{ f.help_text }}</span>{% endif %}</p>{% endif %}{% endfor %}</div>{% for f in rivit.empty_form.hidden_fields %}{{ f }}{% endfor %}</fieldset></template>
+<button type="button" class="toissijainen" data-lisaa-rivi="{{ rivit.prefix }}">Lisää rivi</button>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ laji.otsikko }} – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<p class="ei-tulostu"><a href="{% url 'lomakkeet:hakemisto' harjoitus.tunnus %}">← Lomakkeet</a></p>
+<h1>{{ laji.otsikko }}{% if oma_asema and laji.tunnus != "operaattori" %}: {{ oma_asema.tunnus }}{% endif %}</h1>
+<div class="toiminnot ei-tulostu">
+  <a class="nappi" href="{% url 'lomakkeet:uusi' harjoitus.tunnus laji.tunnus %}">Uusi merkintä</a>
+  <a class="nappi toissijainen" href="{% url 'lomakkeet:tulosta' harjoitus.tunnus %}?lomake={{ laji.tunnus }}{% if oma_asema %}&asema={{ oma_asema.pk }}{% endif %}" target="_blank">Tulosta tyhjä A5</a>
+  <button type="button" class="toissijainen" data-tulosta>Tulosta lista</button>
+  {% if not oma_asema or laji.tunnus == "operaattori" %}
+  <form method="get" class="inline">
+    <select name="asema"><option value="">Kaikki asemat</option>{% for a in asemat %}<option value="{{ a.pk }}"{% if valittu_asema == a.pk|stringformat:"d" %} selected{% endif %}>{{ a.tunnus }}</option>{% endfor %}</select>
+    <button class="toissijainen pieni">Suodata</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if yhteenveto %}{% include "lomakkeet/_yhteenveto.html" %}{% endif %}
+
+<div class="taulukko"><table>
+  <tr>{% for o in otsikot %}<th>{{ o }}</th>{% endfor %}<th class="ei-tulostu"></th></tr>
+  {% for r in rivit %}
+  <tr>{% for v in r.arvot %}<td>{{ v|linebreaksbr }}</td>{% endfor %}
+    <td class="ei-tulostu">{% if r.voi_muokata %}<a href="{% url 'lomakkeet:muokkaa' harjoitus.tunnus laji.tunnus r.obj.pk %}">Avaa</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="{{ otsikot|length|add:1 }}" class="heikko">Ei merkintöjä.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

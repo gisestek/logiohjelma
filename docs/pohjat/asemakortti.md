@@ -34,23 +34,83 @@
 
 ## 3. Radiot
 
-Lisää rivi jokaisesta radiosta.
+Täytä yksi lohko jokaisesta radiosta. Rastita taajuusalueet ja lähetelajit, joita radiolla voi käyttää tässä harjoituksessa. Käytetty teho kirjataan lokiin jokaisen yhteyden kohdalle, ei tähän.
 
-| # | Valmistaja ja malli (`radio.malli`) | Sarjanro / tunniste (`radio.tunniste`) | Taajuusalueet (`radio.alueet`) | Lähetelajit (`radio.lahetelajit`) | Maksimiteho W (`radio.teho_max_w`) | Käytetty teho W (`radio.teho_kaytetty_w`) | Ohjelmisto / firmware (`radio.ohjelmisto`) | Huom. (`radio.huom`) |
-|---|---|---|---|---|---|---|---|---|
-| R1 | | | | | | | | |
-| R2 | | | | | | | | |
+### R1
+
+| Kenttä | Arvo |
+|---|---|
+| Valmistaja ja malli (`radio.malli`) | |
+| Sarjanro / tunniste (`radio.tunniste`) | |
+| Maksimiteho W (`radio.teho_max_w`) | |
+| Ohjelmisto / firmware (`radio.ohjelmisto`) | |
+| Huom. (`radio.huom`) | |
+
+Taajuusalueet (`radio.alueet`):
+[ ] HF yleispeitto 1.6–30 MHz  [ ] 160m  [ ] 80m  [ ] 60m  [ ] 40m  [ ] 30m  [ ] 20m  [ ] 17m  [ ] 15m  [ ] 12m  [ ] 10m
+[ ] 6m  [ ] 4m  [ ] 2m  [ ] 70cm  [ ] VHF muu  [ ] UHF muu   Muu: ______
+
+Lähetelajit (`radio.lahetelajit`):
+[ ] SSB  [ ] CW  [ ] AM  [ ] FM  [ ] DIGITALVOICE  [ ] RTTY  [ ] PSK  [ ] OLIVIA  [ ] MFSK  [ ] FT8  [ ] JS8
+[ ] VARA HF  [ ] ARDOP  [ ] PACKET  [ ] ALE  [ ] DMR   Muu: ______
+
+### R2
+
+Kopioi R1:n lohko tarvittaessa.
 
 Lisälaitteet (viritin, vahvistin, suodattimet, modeemi, tietokone, TNC, äänikortti): `radio.lisalaitteet`
 
 ## 4. Antennit
 
-Lisää rivi jokaisesta antennista.
+Täytä yksi lohko jokaisesta antennista. **Suunnat ovat asteita pohjoisesta myötäpäivään** (0 = pohjoinen, 90 = itä, 180 = etelä, 270 = länsi). Mittaa suunta kompassilla tai kartalta.
 
-| # | Tyyppi (dipoli, EFHW, NVIS, GP, yagi…) (`antenni.tyyppi`) | Malli / oma rakenne (`antenni.malli`) | Taajuusalue (`antenni.alue`) | Korkeus maasta m (`antenni.korkeus_m`) | Suuntaus / asento (`antenni.suunta`) | Pituus / mitat (`antenni.mitat`) | Maadoitus / vastapainot (`antenni.maadoitus`) | SWR mitattu (`antenni.swr`) | Liitetty radioon (`antenni.radio`) |
-|---|---|---|---|---|---|---|---|---|---|
-| A1 | | | | | | | | | |
-| A2 | | | | | | | | | |
+**Mikä suunta kirjataan?**
+
+- **Lanka-antenni** (dipoli, inverted V, NVIS, EFHW): kirjaa **langan suunta** 0–179°. Esimerkki: lanka kulkee pohjoisesta etelään → 0°, idästä länteen → 90°, koillisesta lounaaseen → 45°. Dipoli säteilee voimakkaimmin **kohtisuoraan lankaa vastaan**, eli langan suunta 0° tarkoittaa pääsuuntia itä ja länsi.
+- **Suunta-antenni** (yagi, LPDA, moxon) ja **magneettisilmukka**: kirjaa **pääsuunta** 0–359°, eli mihin antenni osoittaa.
+- **Pystyantenni, piiska ja vaakasilmukka**: suuntaa ei kirjata, ne säteilevät joka suuntaan.
+
+Rastita antennityyppi ja täytä sen riviltä merkityt kentät (●). Muut kentät voi jättää tyhjiksi.
+
+| Antennityyppi (`antenni.laji`) | Langan suunta ° | Pääsuunta ° | Pituus / koko m | Kärkikulma ° | Vastapainot | Vahvistus dBi | Elementtejä | Tyypillinen polarisaatio / kuvio |
+|---|---|---|---|---|---|---|---|---|
+| [ ] Dipoli (vaaka) | ● | | ● | | | | | vaaka / kahdeksikko |
+| [ ] Inverted V | ● | | ● | ● | | | | vaaka / kahdeksikko |
+| [ ] NVIS-dipoli (matala vaakadipoli) | ● | | ● | | | | | vaaka / NVIS |
+| [ ] Päätesyötetty lanka (EFHW, pitkälanka) | ● | | ● | | ● | | | vino / kahdeksikko |
+| [ ] Vaakasilmukka (loop) | | | ● | | | | | vaaka / ympärisäteilevä |
+| [ ] Magneettisilmukka | | ● | ● | | | | | pysty / kahdeksikko |
+| [ ] Pystyantenni / GP | | | ● | | ● | | | pysty / ympärisäteilevä |
+| [ ] Ajoneuvo- tai reppupiiska | | | ● | | ● | | | pysty / ympärisäteilevä |
+| [ ] Suunta-antenni (yagi, LPDA, moxon) | | ● | | | | ● | ● | vaaka / suunnattu |
+| [ ] Muu: ______ | ● | ● | ● | | ● | ● | | |
+
+### A1
+
+| Kenttä | Arvo |
+|---|---|
+| Antennityyppi (`antenni.laji`) | rastita yllä |
+| Tarkenne, esim. G5RV, trap-dipoli 80/40 (`antenni.tyyppi`) | |
+| Malli / oma rakenne (`antenni.malli`) | |
+| Taajuusalue, esim. 80m, 40m (`antenni.alue`) | |
+| Polarisaatio (`antenni.polarisaatio`) | [ ] vaaka  [ ] pysty  [ ] vino / sekoitettu  [ ] ympyrä |
+| Säteilykuvio (`antenni.sateilykuvio`) | [ ] ympärisäteilevä  [ ] kaksisuuntainen (kahdeksikko)  [ ] suunnattu  [ ] NVIS (pääosin ylöspäin) |
+| Korkeus maasta m, syöttöpiste tai keskikohta (`antenni.korkeus_m`) | |
+| Langan suunta ° 0–179 (`antenni.lanka_suunta_ast`) | |
+| Pääsuunta ° 0–359 (`antenni.atsimuutti_ast`) | |
+| Pituus / koko m (`antenni.pituus_m`) | |
+| Kärkikulma ° (`antenni.kulma_ast`) | |
+| Vastapainot, määrä ja pituus (`antenni.vastapainot`) | |
+| Vahvistus dBi (`antenni.vahvistus_dbi`) | |
+| Elementtejä (`antenni.elementit`) | |
+| Maadoitus (`antenni.maadoitus`) | |
+| SWR mitattu (`antenni.swr`) | |
+| Liitetty radioon R# (`antenni.radio`) | |
+| Huom. (`antenni.huom`) | |
+
+### A2
+
+Kopioi A1:n lohko tarvittaessa.
 
 Masto, tuenta ja kiinnitys (`antenni.masto`):
 

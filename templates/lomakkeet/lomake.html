@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block otsikko %}{{ laji.otsikko }} – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<p><a href="{% url 'lomakkeet:lista' harjoitus.tunnus laji.tunnus %}">← {{ laji.otsikko }}</a></p>
+<form method="post" class="kortti lomake kirjaus lomakelaji-{{ laji.tunnus }}" novalidate>{% csrf_token %}
+  <div class="kirjaus-otsikko">
+    <h1>{{ laji.otsikko }}{% if obj %} <span class="heikko">({{ obj }})</span>{% endif %}</h1>
+    <a class="nappi toissijainen pieni" href="{% url 'ohjeet:sivu' 'lomakkeet' %}#{{ laji.ohjeankkuri }}" target="_blank">Täyttöohje</a>
+  </div>
+  {% if lomake.errors %}<p class="virheilmoitus">Tarkista punaisella merkityt kohdat.</p>{% endif %}
+  {{ lomake.non_field_errors }}
+  {% for k in lomake.hidden_fields %}{{ k }}{% endfor %}
+  {% if laji.tunnus == "hata" %}
+    {% include "lomakkeet/_hata.html" %}
+  {% else %}
+  <div class="kentat">
+    {% for k in lomake.visible_fields %}
+      {% if k.field.widget.input_type == "checkbox" %}
+      <div class="kk kk-laaja kk-tarkistus"><label>{{ k }} {{ k.label }}</label>{{ k.errors }}</div>
+      {% elif k.field.widget.attrs.rows %}
+      {% include "loki/_kentta.html" with k=k laaja=True %}
+      {% else %}
+      <div data-kentta="{{ k.name }}">{% include "loki/_kentta.html" with k=k %}</div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  {{ riippuvuudet|json_script:"riippuvuudet" }}
+  <div class="kirjaus-napit">
+    <button class="tallenna">Tallenna</button>
+    {% if not obj %}<button class="toissijainen" name="uusi" value="1">Tallenna ja uusi</button>{% endif %}
+    <span class="heikko">Ajat UTC.</span>
+  </div>
+</form>
+{% if obj %}
+<form method="post" action="{% url 'lomakkeet:poista' harjoitus.tunnus laji.tunnus obj.pk %}" class="inline">{% csrf_token %}<button class="vaara pieni" data-varmista="Poistetaanko merkintä?">Poista merkintä</button></form>
+{% endif %}
+{% endblock %}

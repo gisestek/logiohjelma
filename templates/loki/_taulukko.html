@@ -1,7 +1,8 @@
 <div class="taulukko"><table>
-  <tr><th>Aika (UTC)</th><th>Asema</th><th>Vasta-asema</th><th class="nro">MHz</th><th>Kaista</th><th>Laji</th><th>RST l/v</th><th class="nro">W</th><th class="nro">km</th><th>Tila</th><th>Kommentti</th><th></th></tr>
+  <tr>{% if valinta %}<th><input type="checkbox" data-valitse-kaikki="valittu" title="Valitse kaikki sivun kirjaukset" aria-label="Valitse kaikki"></th>{% endif %}<th>Aika (UTC)</th><th>Asema</th><th>Vasta-asema</th><th class="nro">MHz</th><th>Kaista</th><th>Laji</th><th>RST l/v</th><th class="nro">W</th><th class="nro">km</th><th>Tila</th><th>Kommentti</th><th></th></tr>
   {% for y in yhteydet %}
   <tr>
+    {% if valinta %}<td><input type="checkbox" name="valittu" value="{{ y.pk }}" form="massapoisto" aria-label="Valitse"></td>{% endif %}
     <td class="mono">{{ y.aika_alku|date:"Y-m-d H:i" }}</td>
     <td>{{ y.asema.tunnus }}</td>
     <td class="mono">{{ y.vasta_kutsu }}{% if y.vasta_asema %} <span class="heikko">({{ y.vasta_asema.tunnus }})</span>{% endif %}</td>
@@ -14,6 +15,6 @@
     <td>{{ y.kommentti }}</td>
     <td><a href="{% url 'loki:muokkaa' y.pk %}">Avaa</a></td>
   </tr>
-  {% empty %}<tr><td colspan="12" class="heikko">Ei kirjauksia.</td></tr>
+  {% empty %}<tr><td colspan="13" class="heikko">Ei kirjauksia.</td></tr>
   {% endfor %}
 </table></div>

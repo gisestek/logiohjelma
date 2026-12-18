@@ -19,5 +19,7 @@ urlpatterns = [
     path("tili/", include("tili.urls")),
     path("harjoitukset/", include("harjoitukset.urls")),
     path("tiedotteet/", include("tiedotteet.urls")),
+    path("ohjeet/", include("ohjeet.urls")),
+    path("lomakkeet/", include("lomakkeet.urls")),
     path("", include("loki.urls")),
 ]

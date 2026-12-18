@@ -1,0 +1,40 @@
+<div class="hata-ohje">Kirjaa sanasta sanaan. Kysy epäselvät kohdat. Tavaa nimet ja numerot (Aarne, Bertta, Celsius…). <b>Lue koko ilmoitus takaisin</b> ennen kuin lopetat. Välittäessäsi <b>vaadi vastaanottajaa toistamaan</b>.</div>
+<fieldset class="ryhma"><legend>1. Vastaanotto</legend>
+  <div class="kentat">
+    {% if not lomake.asema.is_hidden %}{% include "loki/_kentta.html" with k=lomake.asema %}{% endif %}
+    {% include "loki/_kentta.html" with k=lomake.numero %}
+    {% include "loki/_kentta.html" with k=lomake.vastaanotettu %}
+    {% include "loki/_kentta.html" with k=lomake.vastaanottotapa %}
+    {% include "loki/_kentta.html" with k=lomake.vastaanotto_kanava %}
+    {% include "loki/_kentta.html" with k=lomake.ilmoittaja %}
+    {% include "loki/_kentta.html" with k=lomake.ilmoittajan_tavoitettavuus %}
+  </div>
+</fieldset>
+<fieldset class="ryhma"><legend>2. Ilmoitus (METHANE)</legend>
+  <div class="kentat">
+    {% include "loki/_kentta.html" with k=lomake.tapahtuma laaja=True %}
+    {% include "loki/_kentta.html" with k=lomake.sijainti laaja=True %}
+    {% include "loki/_kentta.html" with k=lomake.koordinaatti %}
+    {% include "loki/_kentta.html" with k=lomake.loukkaantuneet %}
+    {% include "loki/_kentta.html" with k=lomake.vaarat laaja=True %}
+    {% include "loki/_kentta.html" with k=lomake.kulkureitti laaja=True %}
+    {% include "loki/_kentta.html" with k=lomake.apu laaja=True %}
+  </div>
+  <div class="kk kk-tarkistus tarkistus-iso"><label>{{ lomake.takaisinluku_ok }} {{ lomake.takaisinluku_ok.label|capfirst }}</label></div>
+</fieldset>
+<fieldset class="ryhma"><legend>3. Välitys</legend>
+  <div class="kentat">
+    {% include "loki/_kentta.html" with k=lomake.valitetty %}
+    {% include "loki/_kentta.html" with k=lomake.valitystapa %}
+    {% include "loki/_kentta.html" with k=lomake.valitetty_kenelle %}
+    {% include "loki/_kentta.html" with k=lomake.valitys_kanava %}
+    {% include "loki/_kentta.html" with k=lomake.kuitattu %}
+  </div>
+  <div class="kk kk-tarkistus tarkistus-iso"><label>{{ lomake.vastaanottaja_toisti_ok }} {{ lomake.vastaanottaja_toisti_ok.label|capfirst }}</label></div>
+</fieldset>
+<fieldset class="ryhma"><legend>4. Jälkikirjaus</legend>
+  <div class="kentat">
+    {% include "loki/_kentta.html" with k=lomake.poikkeamat laaja=True %}
+    {% include "loki/_kentta.html" with k=lomake.huom laaja=True %}
+  </div>
+</fieldset>

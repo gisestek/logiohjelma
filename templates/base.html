@@ -19,10 +19,12 @@
       <a href="{% url 'loki:loki' h.tunnus %}">Loki</a>
       <a href="{% url 'loki:kartta' h.tunnus %}">Kartta</a>
       <a href="{% url 'harjoitukset:viestiperusteet' h.tunnus %}">Viestiperusteet</a>
+      <a href="{% url 'lomakkeet:hakemisto' h.tunnus %}">Lomakkeet</a>
       <a href="{% url 'tiedotteet:lista' h.tunnus %}" id="tiedotelinkki" class="{% if lukemattomia %}huomio{% endif %}" data-kysely="{% url 'tiedotteet:lukemattomat' h.tunnus %}">Tiedotteet<span class="merkki" id="tiedotemerkki"{% if not lukemattomia %} hidden{% endif %}>{{ lukemattomia|default:0 }}</span></a>
     </nav>
     <nav class="kayttajanav">
       <span class="kayttaja">{{ user.get_username }}</span>
+      <a href="{% url 'ohjeet:hakemisto' %}">Ohje</a>
       <form method="post" action="{% url 'loki:operointi_lopeta' %}" class="inline">{% csrf_token %}<button class="linkki">Harjoituksen tiedot</button></form>
       <form method="post" action="{% url 'tili:kirjaudu_ulos' %}" class="inline">{% csrf_token %}<button class="linkki">Kirjaudu ulos</button></form>
     </nav>
@@ -36,12 +38,14 @@
       <a href="{% url 'loki:kartta' h.tunnus %}">Kartta</a>
       <a href="{% url 'loki:matriisi' h.tunnus %}">Yhteysvälit</a>
       <a href="{% url 'harjoitukset:viestiperusteet' h.tunnus %}">Viestiperusteet</a>
+      <a href="{% url 'lomakkeet:hakemisto' h.tunnus %}">Lomakkeet</a>
       <a href="{% url 'tiedotteet:lista' h.tunnus %}" id="tiedotelinkki" data-kysely="{% url 'tiedotteet:lukemattomat' h.tunnus %}">Tiedotteet<span class="merkki" id="tiedotemerkki"{% if not lukemattomia %} hidden{% endif %}>{{ lukemattomia|default:0 }}</span></a>
       <a href="{% url 'loki:tuonti' h.tunnus %}">Tuonti</a>
     </nav>
     {% endif %}{% endwith %}
     <nav class="kayttajanav">
       <span class="kayttaja">{{ user.get_username }}</span>
+      <a href="{% url 'ohjeet:hakemisto' %}">Ohje</a>
       <a href="{% url 'tili:asetukset' %}">Asetukset</a>
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Ylläpito</a>{% endif %}
       <form method="post" action="{% url 'tili:kirjaudu_ulos' %}" class="inline">{% csrf_token %}<button class="linkki">Kirjaudu ulos</button></form>

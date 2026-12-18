@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 import os
 import re
-from collections import defaultdict
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -20,9 +19,11 @@ from django.views.decorators.http import require_POST
 from harjoitukset import koordinaatit
 from harjoitukset.models import Harjoitus
 
-from . import adif, kaistat, vahvistus
-from .forms import SuodatusLomake, TuontiLomake, YhteysLomake
+from . import adif, analyysi, kaistat, vahvistus
+from .forms import SuodatusLomake, TuontiLomake, YhteysLomake, viimeksi_kaytetyt
 from .models import Tuonti, Yhteys, YhteysMuutos
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 TILAT = {
     "epaonnistui": Q(tulos=Yhteys.Tulos.EI),
@@ -49,12 +50,25 @@ def _yhteydet(harjoitus):
     )
 
 
-def _suodata(request, harjoitus):
-    lomake = SuodatusLomake(request.GET or None, harjoitus=harjoitus)
+def _oma_asema(request, harjoitus):
+    """Operointitilan aktiivinen asema, jos se kuuluu tähän harjoitukseen."""
+    from harjoitukset.valinta import aktiivinen
+
+    a = aktiivinen(request)
+    return a if a and a.harjoitus_id == harjoitus.pk else None
+
+
+def _suodata(request, harjoitus, oma_asema=None, data=None):
+    data = request.GET if data is None else data
+    lomake = SuodatusLomake(data or None, harjoitus=harjoitus)
     yhteydet = _yhteydet(harjoitus)
+    if oma_asema is not None:
+        # Operointitilassa vain oman aseman lähtevät kirjaukset
+        lomake.fields.pop("asema")
+        yhteydet = yhteydet.filter(asema=oma_asema)
     if lomake.is_valid():
         d = lomake.cleaned_data
-        if d["asema"]:
+        if d.get("asema"):
             yhteydet = yhteydet.filter(Q(asema=d["asema"]) | Q(vasta_asema=d["asema"]))
         if d["kaista"]:
             yhteydet = yhteydet.filter(kaista=d["kaista"])
@@ -82,21 +96,51 @@ def etusivu(request):
 
 def loki(request, tunnus):
     h = _harjoitus(tunnus)
-    from harjoitukset.valinta import aktiivinen
-
-    a = aktiivinen(request)
-    if a and a.harjoitus_id == h.pk and not request.GET:
-        # Operointitilassa näytetään oletuksena oman aseman loki
-        return redirect(f"{request.path}?asema={a.pk}")
-    lomake, yhteydet = _suodata(request, h)
+    oma = _oma_asema(request, h)
+    lomake, yhteydet = _suodata(request, h, oma)
     sivu = Paginator(yhteydet, 100).get_page(request.GET.get("sivu"))
     kysely = request.GET.copy()
     kysely.pop("sivu", None)
     return render(
         request,
         "loki/loki.html",
-        {"harjoitus": h, "lomake": lomake, "sivu": sivu, "kysely": kysely.urlencode(), "tilan_nimi": TILAN_NIMI},
+        {
+            "harjoitus": h, "lomake": lomake, "sivu": sivu, "kysely": kysely.urlencode(), "tilan_nimi": TILAN_NIMI,
+            "oma_asema": oma, "voi_poistaa": oma is None and h.voi_muokata(request.user),
+        },
     )
+
+
+@require_POST
+def massapoisto(request, tunnus):
+    """Johto poistaa valitut tai kaikki suodatetut kirjaukset, esim. väärään harjoitukseen tuodun lokin."""
+    h = _harjoitus(tunnus)
+    if not h.voi_muokata(request.user):
+        raise PermissionDenied
+    if "kaikki" in request.POST:
+        _, yhteydet = _suodata(request, h, data=QueryDict(request.POST.get("kysely", "")))
+    else:
+        yhteydet = h.yhteydet.filter(pk__in=[int(p) for p in request.POST.getlist("valittu") if p.isdigit()])
+    maara = _poista_kirjaukset(request, h, yhteydet)
+    messages.success(request, f"Poistettiin {maara} kirjausta.")
+    kysely = request.POST.get("kysely", "")
+    return redirect(reverse("loki:loki", args=[h.tunnus]) + (f"?{kysely}" if kysely else ""))
+
+
+def _poista_kirjaukset(request, h, yhteydet):
+    """Poistaa kirjaukset, kirjaa poistot muutoshistoriaan ja vahvistaa jäljelle jääneet parit uudelleen."""
+    with transaction.atomic():
+        poistettavat = list(yhteydet.select_related("asema"))
+        poistettavat_id = {y.pk for y in poistettavat}
+        parit = set()
+        for y in poistettavat:
+            YhteysMuutos.kirjaa(y, request.user, "poisto")
+            if y.pari_id and y.pari_id not in poistettavat_id:
+                parit.add(y.pari_id)
+        Yhteys.objects.filter(pk__in=poistettavat_id).delete()
+        for pari in Yhteys.objects.filter(pk__in=parit):
+            vahvistus.kasittele(pari)
+    return len(poistettavat)
 
 
 def _tallenna(request, lomake, toiminto):
@@ -124,14 +168,13 @@ def kirjaa(request, tunnus):
         y = _tallenna(request, lomake, "luonti")
         tila = "Vahvistettu vasta-aseman kirjauksella." if y.pari_id else ""
         messages.success(request, f"Kirjattu: {y.vasta_kutsu} {y.kaista} {y.lahetelaji}, {y.get_tulos_display()}. {tila}")
-        # Uusi tyhjä lomake, jossa asema, taajuus ja lähetelaji säilyvät nopeaa kirjausta varten
-        return redirect(
-            f"{request.path}?asema={y.asema_id}&taajuus={y.taajuus_mhz or ''}&laji={y.lahetelaji}&teho={y.teho_w or ''}"
-        )
-    if request.method == "GET":
-        for kentta, param in (("asema", "asema"), ("taajuus_mhz", "taajuus"), ("lahetelaji", "laji"), ("teho_w", "teho")):
-            if request.GET.get(param):
-                lomake.initial[kentta] = request.GET[param]
+        # Uusi lomake: asema, taajuus, laji, teho, radio ja antenni edellisestä kirjauksesta
+        return redirect(f"{request.path}?asema={y.asema_id}")
+    if request.method == "GET" and request.GET.get("asema", "").isdigit():
+        asema_id = int(request.GET["asema"])
+        if lomake.fields["asema"].queryset.filter(pk=asema_id).exists():
+            lomake.initial["asema"] = asema_id
+            lomake.initial.update(viimeksi_kaytetyt(asema_id))
     return render(request, "loki/kirjaa.html", _lomakekonteksti(h, lomake))
 
 
@@ -177,16 +220,12 @@ def operointi(request):
         y = _tallenna(request, lomake, "luonti")
         tila = " Vahvistettu vasta-aseman kirjauksella." if y.pari_id else ""
         messages.success(request, f"Kirjattu: {y.vasta_kutsu} {y.kaista} {y.lahetelaji}, {y.get_tulos_display()}.{tila}")
-        return redirect(f"{request.path}?taajuus={y.taajuus_mhz or ''}&laji={y.lahetelaji}&teho={y.teho_w or ''}")
-    if request.method == "GET":
-        for kentta, param in (("taajuus_mhz", "taajuus"), ("lahetelaji", "laji"), ("teho_w", "teho")):
-            if request.GET.get(param):
-                lomake.initial[kentta] = request.GET[param]
+        return redirect(request.path)
     konteksti = _lomakekonteksti(h, lomake)
     konteksti.update(
         {
             "asema": a,
-            "viimeisimmat": _yhteydet(h).filter(Q(asema=a) | Q(vasta_asema=a))[:15],
+            "viimeisimmat": _yhteydet(h).filter(asema=a)[:15],
             "nykyinen_vuoro": a.vuorot.filter(loppu__isnull=True).select_related("paivystaja").first(),
             "viimeisin_vaihto": a.vuoronvaihdot.first(),
             "vaihtolomake": _vaihtolomake(a),
@@ -362,6 +401,7 @@ def tuonti_esikatselu(request, tunnus, pk):
                     harjoitus=h,
                     kirjaaja=request.user,
                     lahde=Yhteys.Lahde.ADIF if t.muoto == "adif" else Yhteys.Lahde.CSV,
+                    tuonti=t,
                     **_palauta(rivi["kentat"]),
                 )
                 y.save()
@@ -383,15 +423,35 @@ def tuonti_esikatselu(request, tunnus, pk):
     return render(request, "loki/tuonti_esikatselu.html", {"harjoitus": h, "tuonti": t, "yhteenveto": yhteenveto})
 
 
+@require_POST
+def tuonti_kumoa(request, tunnus, pk):
+    """Poistaa kaikki yhden tuonnin kirjaukset. Tuoja itse tai harjoituksen johto."""
+    h = _harjoitus(tunnus)
+    t = get_object_or_404(Tuonti, pk=pk, harjoitus=h, tila=Tuonti.Tila.TALLENNETTU)
+    if not (h.voi_muokata(request.user) or (t.kayttaja_id == request.user.pk and t.asema.voi_kirjata(request.user))):
+        raise PermissionDenied
+    if h.lukittu and not request.user.is_staff:
+        raise PermissionDenied
+    maara = _poista_kirjaukset(request, h, t.yhteydet.all())
+    t.tila = Tuonti.Tila.KUMOTTU
+    t.save(update_fields=["tila"])
+    messages.success(request, f"Tuonti {t.tiedostonimi} kumottu: {maara} kirjausta poistettiin.")
+    return redirect("loki:tuonti", tunnus=h.tunnus)
+
+
 def vienti(request, tunnus, muoto):
     h = _harjoitus(tunnus)
-    _, yhteydet = _suodata(request, h)
+    _, yhteydet = _suodata(request, h, _oma_asema(request, h))
     yhteydet = yhteydet.order_by("aika_alku")
     leima = timezone.now().strftime("%Y%m%d-%H%M")
     if muoto == "adi":
         vastaus = HttpResponse(adif.vie_adif(yhteydet), content_type="text/plain; charset=utf-8")
     elif muoto == "csv":
         vastaus = HttpResponse(adif.vie_csv(yhteydet), content_type="text/csv; charset=utf-8")
+    elif muoto == "xlsx":
+        from harjoitukset.vienti import loki_tyokirja
+
+        vastaus = HttpResponse(loki_tyokirja(yhteydet), content_type=XLSX)
     else:
         raise Http404
     vastaus["Content-Disposition"] = f'attachment; filename="{h.tunnus}-{leima}.{muoto}"'
@@ -463,98 +523,18 @@ def kartta_data(request, tunnus):
     return JsonResponse({"asemat": asemat + list(ulkoiset.values()), "yhteydet": yhteydet})
 
 
-TILAJARJESTYS = ["vahvistettu", "yksipuolinen", "osittain", "epaonnistui"]
 
 
 def matriisi(request, tunnus):
     """Yhteysvälit: asema × asema -taulukko ja välikohtainen yhteenveto."""
     h = _harjoitus(tunnus)
-    asemat = list(h.asemat.select_related("sijainti").prefetch_related("radiot"))
-    solut = defaultdict(lambda: defaultdict(list))
-    valit = defaultdict(list)
-    for y in _yhteydet(h).filter(vasta_asema__isnull=False).order_by("aika_alku"):
-        solut[(y.asema_id, y.vasta_asema_id)][y.kaista].append(y.tila)
-        valit[frozenset((y.asema_id, y.vasta_asema_id))].append(y)
-
-    rivit = []
-    for a in asemat:
-        rivi = []
-        for b in asemat:
-            if a.pk == b.pk:
-                rivi.append(None)
-                continue
-            kaistoittain = {}
-            for avain in ((a.pk, b.pk), (b.pk, a.pk)):
-                for kaista, tilat in solut.get(avain, {}).items():
-                    kaistoittain.setdefault(kaista, []).extend(tilat)
-            rivi.append(
-                {
-                    "km": _km(a, b),
-                    "kaistat": sorted(
-                        ({"kaista": k, "tila": min(t, key=TILAJARJESTYS.index), "lkm": len(t)} for k, t in kaistoittain.items()),
-                        key=lambda s: s["kaista"],
-                    ),
-                }
-            )
-        rivit.append((a, rivi))
-
-    yhteenveto = []
-    for i, a in enumerate(asemat):
-        for b in asemat[i + 1:]:
-            kirjaukset = valit.get(frozenset((a.pk, b.pk)), [])
-            mahdolliset = sorted(a.lahetelajit & b.lahetelajit)
-            kokeillut = defaultdict(list)
-            for y in kirjaukset:
-                kokeillut[(y.kaista, y.lahetelaji)].append(y)
-            kokeilut = []
-            for (kaista, laji), ys in sorted(kokeillut.items()):
-                tilat = [y.tila for y in ys]
-                onnistuneet = [y for y in ys if y.tulos == Yhteys.Tulos.ONNISTUI]
-                rst = sorted({y.rst_vastaanotettu or y.rst_lahetetty for y in onnistuneet} - {""})
-                kokeilut.append(
-                    {
-                        "kaista": kaista,
-                        "laji": laji,
-                        "tila": min(tilat, key=TILAJARJESTYS.index),
-                        "lkm": len(ys),
-                        "onnistuneita": len(onnistuneet),
-                        "rst": ", ".join(rst[-3:]),
-                        "viimeisin": onnistuneet[-1].aika_alku if onnistuneet else None,
-                        "eteneminen": ", ".join(sorted({y.eteneminen for y in ys} - {""})),
-                    }
-                )
-            kokeillut_lajit = {k["laji"] for k in kokeilut}
-            yhteenveto.append(
-                {
-                    "a": a,
-                    "b": b,
-                    "km": _km(a, b),
-                    "suunta_ab": _suunta(a, b),
-                    "suunta_ba": _suunta(b, a),
-                    "mahdolliset": mahdolliset,
-                    "kokeilematta": [l for l in mahdolliset if l not in kokeillut_lajit],
-                    "kokeilut": kokeilut,
-                    "paras": min((k["tila"] for k in kokeilut), key=TILAJARJESTYS.index) if kokeilut else "",
-                }
-            )
-    yhteenveto.sort(key=lambda v: (v["km"] is None, -(v["km"] or 0)))
+    asemat, rivit, yhteenveto = analyysi.yhteysvalit(h)
     return render(
         request,
         "loki/matriisi.html",
-        {"harjoitus": h, "asemat": asemat, "rivit": rivit, "yhteenveto": yhteenveto, "tilan_nimi": TILAN_NIMI},
+        {"harjoitus": h, "asemat": asemat, "rivit": rivit, "yhteenveto": yhteenveto, "tilan_nimi": TILAN_NIMI,
+         "voi_vieda": h.voi_muokata(request.user)},
     )
-
-
-def _km(a, b):
-    if a.piste and b.piste:
-        return round(koordinaatit.etaisyys_km(a.piste, b.piste))
-    return None
-
-
-def _suunta(a, b):
-    if a.piste and b.piste:
-        return round(koordinaatit.suunta_astetta(a.piste, b.piste))
-    return None
 
 
 # --- Karttatiedostot (PMTiles, fontit) Range-tuella ------------------------------------

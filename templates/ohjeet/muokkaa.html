@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block otsikko %}Muokkaa ohjetta{% endblock %}
+{% block sisalto %}
+<h1>{% if sivu %}Muokkaa: {{ sivu.otsikko }}{% else %}Uusi ohjesivu{% endif %}</h1>
+<div class="kirjauspohja">
+  <form method="post" class="kortti lomake">{% csrf_token %}
+    {{ lomake.as_p }}
+    <div class="toiminnot">
+      <button>Tallenna</button>
+      <button name="esikatselu" value="1" formnovalidate class="toissijainen" formaction="">Esikatsele</button>
+      {% if sivu %}<button name="poista" value="1" class="vaara" data-varmista="Poistetaanko ohjesivu?">Poista</button>{% endif %}
+    </div>
+  </form>
+  <article class="kortti ohje"><h2 style="margin-top:0">Esikatselu</h2>{{ esikatselu }}</article>
+</div>
+{% endblock %}

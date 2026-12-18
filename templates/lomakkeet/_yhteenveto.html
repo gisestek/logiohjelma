@@ -1,0 +1,28 @@
+<div class="kortti yhteenveto">
+<h2 style="margin-top:0">Yhteenveto</h2>
+{% if yhteenveto.tyyppi == "energia" %}
+  {% if yhteenveto.rivit %}<div class="taulukko"><table>
+  <tr><th>Asema</th><th>Lähde</th><th>Laite</th><th>Jakso (UTC)</th><th class="nro">Merk.</th><th class="nro">Tankattu l</th><th class="nro">Käyty h</th><th class="nro">l/h</th><th class="nro">Ajettu km</th><th class="nro">l/100 km</th><th class="nro">Varaus min %</th><th class="nro">Varaus nyt %</th></tr>
+  {% for r in yhteenveto.rivit %}<tr><td>{{ r.asema }}</td><td>{{ r.lahde }}</td><td>{{ r.laite }}</td><td class="mono">{{ r.jakso }}</td><td class="nro">{{ r.lkm }}</td><td class="nro">{{ r.tankattu|default_if_none:"" }}</td><td class="nro">{{ r.kayty_h|default_if_none:"" }}</td><td class="nro">{{ r.l_h|default_if_none:"" }}</td><td class="nro">{{ r.ajettu_km|default_if_none:"" }}</td><td class="nro">{{ r.l_100km|default_if_none:"" }}</td><td class="nro">{{ r.varaus_min|default_if_none:"" }}</td><td class="nro">{{ r.varaus_viim|default_if_none:"" }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="heikko">Kulutus lasketaan tankatuista litroista ja tuntimittarin tai matkamittarin erotuksesta. Kirjaa siksi lukema jokaisella tankkauksella.</p>
+  {% else %}<p class="heikko">Ei vielä merkintöjä.</p>{% endif %}
+{% elif yhteenveto.tyyppi == "operaattori" %}
+  {% if yhteenveto.rivit %}<div class="taulukko"><table>
+  <tr><th>Henkilö</th><th>Tunnit toiminnoittain</th><th class="nro">Uni h</th><th class="nro">Pisin valveilla h</th><th class="nro">Ruokailuja</th><th>Viimeisin ruokailu</th><th class="nro">Vireys ka / viim.</th></tr>
+  {% for r in yhteenveto.rivit %}<tr{% if r.valveilla_max_h and r.valveilla_max_h > 20 %} class="varoitus"{% endif %}><td>{{ r.nimi }}</td><td>{% for nimi, h in r.tunnit %}{{ nimi }} {{ h }} h{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="nro">{{ r.uni_h }}</td><td class="nro">{{ r.valveilla_max_h|default_if_none:"" }}</td><td class="nro">{{ r.ruokailuja }}</td><td class="mono">{{ r.viimeisin_ruoka|date:"d.m. H:i"|default:"–" }}</td><td class="nro">{{ r.vireys_ka|default_if_none:"" }} / {{ r.vireys_viim|default_if_none:"" }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="heikko">Punaisella henkilöt, joiden pisin valveillaolo ylittää 20 tuntia.</p>
+  {% else %}<p class="heikko">Ei vielä merkintöjä.</p>{% endif %}
+{% elif yhteenveto.tyyppi == "hata" %}
+  <p>Ilmoituksia <b>{{ yhteenveto.lkm }}</b>, välitetty {{ yhteenveto.valitetty }}, kuitattu {{ yhteenveto.kuitattu }}.
+  {% if yhteenveto.viive_ka is not None %}Välitysviive keskimäärin {{ yhteenveto.viive_ka }} min, enintään {{ yhteenveto.viive_max }} min.{% endif %}
+  {% if yhteenveto.puutteellisia %}<br><span class="tila tila-epaonnistui">{{ yhteenveto.puutteellisia }} ilmoituksessa puuttuu takaisinluku, toisto tai kuittaus</span>{% endif %}
+  {% if yhteenveto.poikkeamia %}<br>Poikkeamia kirjattu {{ yhteenveto.poikkeamia }} ilmoitukseen.{% endif %}</p>
+{% elif yhteenveto.tyyppi == "kuuluvuus" %}
+  {% if yhteenveto.rivit %}<div class="taulukko"><table>
+  <tr><th>Vasta-asema</th><th>Väline</th><th>Radio</th><th class="nro">Selvä</th><th class="nro">Heikko</th><th class="nro">Vain yksi suunta</th><th class="nro">Ei</th><th class="nro">Yht.</th></tr>
+  {% for r in yhteenveto.rivit %}<tr><td>{{ r.vasta }}</td><td>{{ r.valine }}</td><td>{{ r.radio }}</td><td class="nro">{{ r.selva|default:"" }}</td><td class="nro">{{ r.heikko|default:"" }}</td><td class="nro">{{ r.yksi|default:"" }}</td><td class="nro">{{ r.ei|default:"" }}</td><td class="nro">{{ r.yht }}</td></tr>{% endfor %}
+  </table></div>{% else %}<p class="heikko">Ei vielä mittauksia.</p>{% endif %}
+{% endif %}
+</div>

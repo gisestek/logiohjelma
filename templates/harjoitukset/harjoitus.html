@@ -1,14 +1,5 @@
 {% extends "base.html" %}
-{% block otsikko %}{{ harjoitus.nimi }} – Yhteysloki{% if edelliset %}
-<h2>Kopioi asema edellisestä harjoituksesta</h2>
-<p class="heikko">Kopioi edellisen harjoituksen ({{ harjoitus.edellinen }}) asemakortin pohjaksi: sijainti, laitteet, syötöt, sähkö ja suunnitelma. Loki, havainnot ja kuvat jäävät edelliseen harjoitukseen.</p>
-<div class="toiminnot">
-{% for e in edelliset %}
-  <form method="post" action="{% url 'harjoitukset:kopioi_asema' harjoitus.tunnus e.pk %}" class="inline">{% csrf_token %}<button class="toissijainen">{{ e.tunnus }}</button></form>
-{% endfor %}
-</div>
-{% endif %}
-{% endblock %}
+{% block otsikko %}{{ harjoitus.nimi }} – Yhteysloki{% endblock %}
 {% block sisalto %}
 <h1>{% if harjoitus.kuvake %}<img class="kuvake" style="width:44px;height:44px" src="{{ harjoitus.kuvake.url }}" alt="">{% endif %}{{ harjoitus.nimi }}</h1>
 {% if omat_asemat %}
@@ -28,6 +19,10 @@
   {% if harjoitus.tavoitteet %}<p><b>Tavoitteet:</b><br>{{ harjoitus.tavoitteet|linebreaksbr }}</p>{% endif %}
   {% if voi_muokata %}<div class="toiminnot"><a class="nappi toissijainen" href="{% url 'harjoitukset:muokkaa' harjoitus.tunnus %}">Muokkaa harjoitusta</a>
   <a class="nappi toissijainen" href="{% url 'harjoitukset:tarkistuslista' harjoitus.tunnus %}">Vuoronvaihdon tarkistuslista</a></div>{% endif %}
+  <div class="toiminnot">
+    <a class="nappi toissijainen" href="{% url 'harjoitukset:kortit_tulosta' harjoitus.tunnus %}">Tulosta kaikki asemakortit (PDF)</a>
+    {% if voi_muokata %}<a class="nappi toissijainen" href="{% url 'harjoitukset:vienti' harjoitus.tunnus %}">Vie koko harjoitus Exceliin</a>{% endif %}
+  </div>
 </div>
 <h2>Asemat</h2>
 {% if voi_muokata %}<div class="toiminnot"><a class="nappi" href="{% url 'harjoitukset:asema_uusi' harjoitus.tunnus %}">Lisää asema</a></div>{% endif %}

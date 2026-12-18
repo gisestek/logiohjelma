@@ -3,25 +3,7 @@
 {% block sisalto %}
 <div class="operointipohja">
 <div>
-  <form method="post" class="kortti lomake">{% csrf_token %}
-    <h1 style="margin-top:0">Kirjaa yhteys tai yritys</h1>
-    {{ lomake.non_field_errors }}
-    <div class="ruudukko">
-      {% for kentta in lomake.visible_fields %}
-        {% if kentta.name == "tulos" %}
-        <div class="leveä tulokset"><label>{{ kentta.label }}</label>{{ kentta }}{{ kentta.errors }}</div>
-        {% elif kentta.name == "huomiot" or kentta.name == "kommentti" %}
-        <p class="leveä">{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
-        {% else %}
-        <p>{{ kentta.label_tag }}{{ kentta }}{{ kentta.errors }}</p>
-        {% endif %}
-      {% endfor %}
-      {% for kentta in lomake.hidden_fields %}{{ kentta }}{% endfor %}
-    </div>
-    <datalist id="kutsut">{% for k in kutsut %}<option value="{{ k }}">{% endfor %}</datalist>
-    <datalist id="lahetelajit">{% for l in lahetelajit %}<option value="{{ l }}">{% endfor %}</datalist>
-    <button>Tallenna</button>
-  </form>
+  {% include "loki/_kirjauslomake.html" %}
   <h2>Aseman viimeisimmät</h2>
   {% include "loki/_taulukko.html" with yhteydet=viimeisimmat %}
 </div>

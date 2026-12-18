@@ -1,0 +1,74 @@
+{% load static %}<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lomakkeet A5 – {{ harjoitus.nimi }}</title>
+  <link rel="stylesheet" href="{% static 'css/tuloste.css' %}">
+</head>
+<body>
+<div class="ohjauspalkki">
+  <button type="button" data-tulosta>Tulosta / tallenna PDF</button>
+  <a href="{% url 'lomakkeet:hakemisto' harjoitus.tunnus %}">Takaisin lomakkeisiin</a>
+  <span>Paperikoko A5 pysty. A4-arkille tulostimen vihko- (booklet) asetuksella. {{ sivut|length }} sivua{% if kansi %} + kansi{% endif %}.</span>
+</div>
+
+{% if kansi %}
+<section class="a5 kansi">
+  {% if harjoitus.kuvake %}<img class="kansikuvake" src="{{ harjoitus.kuvake.url }}" alt="">{% endif %}
+  <div class="kansinimi">{{ harjoitus.nimi }}</div>
+  <div class="kansiaika">{{ harjoitus.alku|date:"d.m.Y" }}{% if harjoitus.loppu %} – {{ harjoitus.loppu|date:"d.m.Y" }}{% endif %}</div>
+  <h1>Asemavihko</h1>
+  <table class="kansitiedot">
+    <tr><th>Asema</th><td>{% if asema %}<b>{{ asema.tunnus }}</b> {{ asema.kutsut }}{% endif %}</td></tr>
+    <tr><th>Vihkon haltija</th><td></td></tr>
+    <tr><th>Vihko nro</th><td></td></tr>
+  </table>
+  <h2>Sisältö</h2>
+  <ol>{% for l in valitut %}<li>{{ l.otsikko }}</li>{% endfor %}</ol>
+  <p class="pieni">Kaikki ajat UTC (Suomen talviaika − 2 h, kesäaika − 3 h). Merkinnät siirretään lokipalveluun harjoituksen aikana tai heti sen jälkeen. Vihkoa ei luovuteta harjoituksen ulkopuolisille.</p>
+</section>
+{% endif %}
+
+{% for s in sivut %}
+<section class="a5">
+  <header class="sivuotsake">
+    {% if harjoitus.kuvake %}<img class="kuvake" src="{{ harjoitus.kuvake.url }}" alt="">{% endif %}
+    <div class="otsaketeksti">
+      <div class="harjoitus">{{ harjoitus.nimi }}</div>
+      <div class="lomakenimi">{{ s.laji.otsikko }}{% if s.lahde %}: {{ s.lahde }}{% endif %}</div>
+    </div>
+    <div class="otsakekentat">
+      <div>Asema <span class="viiva">{% if asema %}{{ asema.tunnus }}{% endif %}</span></div>
+      <div>Sivu <span class="viiva lyhyt"></span></div>
+    </div>
+  </header>
+
+  {% if s.laji.tunnus == "hata" %}
+    {% include "lomakkeet/_tuloste_hata.html" %}
+  {% else %}
+    {% if s.laji.tunnus == "energia" %}
+      <div class="ylarivi"><span>Laite <span class="viiva pitka"></span></span><span>Täyttäjä <span class="viiva"></span></span></div>
+    {% elif s.laji.tunnus == "operaattori" %}
+      <div class="ylarivi"><span>Henkilö <span class="viiva pitka"></span></span><span>Pvm <span class="viiva"></span></span></div>
+    {% elif s.laji.tunnus == "kuuluvuus" %}
+      <div class="ylarivi"><span>Partio / ajoneuvo <span class="viiva"></span></span><span>Radio <span class="viiva"></span></span><span>Kanava <span class="viiva"></span></span></div>
+    {% endif %}
+    <table class="taytto">
+      <colgroup>{% for o, leveys in s.sarakkeet %}<col style="width:{{ leveys }}mm">{% endfor %}</colgroup>
+      <thead><tr>{% for o, leveys in s.sarakkeet %}<th>{{ o }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in s.rivit %}<tr>{% for o in s.sarakkeet %}<td></td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    <footer class="selite">
+      {% if s.laji.tunnus == "energia" %}Kirjaa lukemat n. 2 h välein, aina tankatessa ja ennen ja jälkeen latauksen. Tankatessa myös tuntimittari tai matkamittari.
+      {% elif s.laji.tunnus == "kuuluvuus" %}S = selvä, H = heikko / rätisee, E = ei kuulu. Kirjaa koordinaatti (WGS84, MGRS) ja Meshtasticissa RSSI, SNR ja hypyt.
+      {% elif s.laji.tunnus == "asemapaivakirja" %}V = vika, K = korjaus / kunnostus, H = huolto, L = lumen- tai jäänpoisto, T = tarkastus, M = muutos / siirto. Kohde esim. A1, R1, masto, aggregaatti.
+      {% elif s.laji.tunnus == "operaattori" %}{% for k, nimi in toiminnat %}{% for a, l in lyhenteet.items %}{% if a == k %}<b>{{ l }}</b> = {{ nimi }}{% endif %}{% endfor %}{% if not forloop.last %}, {% endif %}{% endfor %}. Vireys: 1 = hyvin väsynyt … 5 = virkeä.
+      {% endif %}
+    </footer>
+  {% endif %}
+</section>
+{% endfor %}
+<script src="{% static 'js/yleinen.js' %}"></script>
+</body>
+</html>
