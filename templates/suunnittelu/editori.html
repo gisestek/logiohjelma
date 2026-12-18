@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+{% block otsikko %}{{ s.nimi }} – suunnittelu{% endblock %}
+{% block sisalto %}
+<p><a href="{% url 'suunnittelu:lista' harjoitus.tunnus %}">← Suunnitelmat</a></p>
+<h1>{{ s.nimi }} <span class="heikko">{{ s.alku|date:"d.m. H:i" }} – {{ s.loppu|date:"d.m. H:i" }} UTC</span></h1>
+<div class="toiminnot">
+  <a class="nappi toissijainen" href="{% url 'suunnittelu:vienti' harjoitus.tunnus s.pk %}">Vie Exceliin</a>
+  <form method="post" action="{% url 'suunnittelu:toista' harjoitus.tunnus s.pk %}" class="inline">{% csrf_token %}<button class="toissijainen" data-varmista="Kopioidaanko ensimmäisen vuorokauden ikkunat kaikille seuraaville vuorokausille?">Toista 1. vuorokausi koko ajalle</button></form>
+  <button type="button" data-avaa="julkaisuikkuna">Julkaise viestiperusteiksi</button>
+  <a href="{% url 'ohjeet:sivu' 'suunnittelu' %}" target="_blank">Ohje</a>
+</div>
+
+<div class="suunnittelupohja">
+  <div class="kortti kaavio-kortti">
+    <div class="kaavio-ohje">Vedä tyhjään kohtaan uusi ikkuna (aika vaakasuunnassa, taajuus pystysuunnassa). Raahaa ikkunaa siirtääksesi, klikkaa muokataksesi. Vihreä alue: NVIS toimii (alle foF2). Katkoviivat: arvioitu käyttötaajuus (FOT) eri väleille.</div>
+    <div class="kaavio-vieritys"><svg id="kaavio" role="img" aria-label="Aika–taajuus-kaavio"></svg></div>
+    <div class="k-selite" id="selite"></div>
+  </div>
+  <form class="kortti lomake ikkunapaneeli" id="paneeli" hidden>
+    <h2 id="paneeli-otsikko">Uusi ikkuna</h2>
+    <p><label for="i-alku">Alku (UTC)</label><input type="datetime-local" id="i-alku" step="900"></p>
+    <p><label for="i-loppu">Loppu (UTC)</label><input type="datetime-local" id="i-loppu" step="900"></p>
+    <div class="ruudukko kaksi">
+      <p><label for="i-taajuus">Taajuus MHz</label><input type="number" id="i-taajuus" step="0.0001" inputmode="decimal"></p>
+      <p><label for="i-kanava">Kanava</label><input type="text" id="i-kanava" maxlength="20" placeholder="auto"></p>
+      <p><label for="i-laji">Lähetelaji</label><select id="i-laji"></select></p>
+      <p><label for="i-alilaji">Alilaji</label><input type="text" id="i-alilaji" maxlength="20" placeholder="USB / LSB"></p>
+    </div>
+    <p><label for="i-kaytto">Käyttö</label><input type="text" id="i-kaytto" maxlength="200" placeholder="esim. Pääpuheyhteys"></p>
+    <p><label for="i-johto">Johtoasema</label><select id="i-johto"><option value="">–</option>{% for a in asemat %}<option value="{{ a.pk }}">{{ a.tunnus }} · {{ a.paakutsu }}</option>{% endfor %}</select></p>
+    <fieldset class="asemavalinta"><legend>Osallistujat <span class="heikko">(ei valintaa = kaikki)</span></legend>
+      {% for a in asemat %}<label class="valinta"><input type="checkbox" name="i-asemat" value="{{ a.pk }}"> {{ a.tunnus }}</label>{% endfor %}
+    </fieldset>
+    <p><label for="i-etaisyys">Tarkasteltava väli km</label><input type="number" id="i-etaisyys" min="0" placeholder="lasketaan sijainneista"><span class="helptext" id="i-valit"></span></p>
+    <p><label for="i-huom">Huomiot</label><input type="text" id="i-huom" maxlength="255"></p>
+    <ul class="varoituslista" id="i-varoitukset"></ul>
+    <p class="virheilmoitus" id="i-virhe" hidden></p>
+    <div class="toiminnot">
+      <button type="submit">Tallenna</button>
+      <button type="button" class="toissijainen" id="i-peru">Sulje</button>
+      <button type="button" class="vaara" id="i-poista">Poista</button>
+    </div>
+  </form>
+</div>
+
+<div id="taulu" data-url="{% url 'suunnittelu:taulukko' harjoitus.tunnus s.pk %}">{% include "suunnittelu/_taulu.html" %}</div>
+
+<details class="kortti asetukset"{% if lomake.errors %} open{% endif %}>
+  <summary><b>Asetukset ja etenemisarvio</b> <span class="heikko">({{ s.get_kausi_display }}, SFI {{ s.sfi }}, foF2: {{ s.fof2_lahde }})</span></summary>
+  <form method="post" action="{% url 'suunnittelu:asetukset' harjoitus.tunnus s.pk %}" class="lomake">{% csrf_token %}
+    <div class="ruudukko">{% for k in lomake.visible_fields %}{% if not k.name|slice:":5" == "fof2_" %}<p>{{ k.label_tag }}{{ k }}{% if k.help_text %}<span class="helptext">{{ k.help_text }}</span>{% endif %}{{ k.errors }}</p>{% endif %}{% endfor %}</div>
+    <h3>foF2 tunneittain (MHz, UTC)</h3>
+    <p class="heikko">Kriittinen taajuus pystysuoraan heijastukseen. Oletus on karkea malli pohjoisille leveysasteille. Korvaa mitatuilla arvoilla, esim. Sodankylän ionosondin edellisten päivien tunnittaisilla arvoilla, ja kirjaa lähde yllä.</p>
+    <div class="fof2-ruudukko">{% for k in lomake.fof2_kentat %}<label>{{ k.label }}{{ k }}</label>{% endfor %}</div>
+    <div class="toiminnot"><button>Tallenna asetukset</button><button class="toissijainen" name="laske" value="1">Laske arvio uudelleen vuodenajasta ja SFI:stä</button></div>
+  </form>
+</details>
+
+<dialog id="julkaisuikkuna">
+  <form method="post" action="{% url 'suunnittelu:julkaise' harjoitus.tunnus s.pk %}" class="lomake">{% csrf_token %}
+    <h2 style="margin-top:0">Julkaise viestiperusteiksi</h2>
+    <p>Suunnitelmasta tehdään uusi viestiperusteiden versio, jonka kaikki osallistujat näkevät. Aiemmat versiot säilyvät.</p>
+    <p><label for="j-muutokset">Muutokset edelliseen</label><textarea id="j-muutokset" name="muutokset" rows="3"></textarea></p>
+    <div class="toiminnot"><button>Julkaise</button><button type="button" class="toissijainen" data-sulje="julkaisuikkuna">Peru</button></div>
+  </form>
+</dialog>
+
+{% csrf_token %}
+{{ data|json_script:"suunnitelma-data" }}
+<div id="osoitteet" data-uusi="{% url 'suunnittelu:ikkuna_uusi' harjoitus.tunnus s.pk %}" data-ikkuna="{% url 'suunnittelu:ikkuna' harjoitus.tunnus s.pk 0 %}" hidden></div>
+{% endblock %}
+{% block skriptit %}<script src="{% static 'js/suunnittelu.js' %}"></script>{% endblock %}

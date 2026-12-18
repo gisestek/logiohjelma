@@ -3,6 +3,7 @@
 {% block otsikko %}Viestiperusteet – {{ harjoitus.nimi }}{% endblock %}
 {% block sisalto %}
 <h1>Viestiperusteet</h1>
+{% if lomake %}<p class="ei-tulostu"><a class="nappi toissijainen" href="{% url 'suunnittelu:lista' harjoitus.tunnus %}">Suunnittele viestiperusteet graafisesti</a></p>{% endif %}
 {% if nykyinen %}
   <div class="toiminnot ei-tulostu">
     <span><b>Versio {{ nykyinen.versio }}</b>{% if nykyinen != uusin %} <span class="tila tila-osittain">vanha versio</span> <a href="{% url 'harjoitukset:viestiperusteet' harjoitus.tunnus %}">Näytä uusin (v{{ uusin.versio }})</a>{% endif %}

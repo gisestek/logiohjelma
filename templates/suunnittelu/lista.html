@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block otsikko %}Viestiperusteiden suunnittelu – {{ harjoitus.nimi }}{% endblock %}
+{% block sisalto %}
+<h1>Viestiperusteiden suunnittelu</h1>
+<p class="heikko">Piirrä viestintäikkunat aika–taajuus-kuvaan etenemisarvion päälle. Työkalu tekee niistä taajuus- ja aikataulutaulukot, jotka voi viedä Exceliin tai julkaista suoraan viestiperusteiksi. Luonnokset näkyvät vain harjoituksen johdolle. <a href="{% url 'ohjeet:sivu' 'suunnittelu' %}" target="_blank">Ohje</a></p>
+<div class="taulukko"><table>
+  <tr><th>Suunnitelma</th><th>Aika (UTC)</th><th class="nro">Ikkunoita</th><th>Muokattu</th><th></th></tr>
+  {% for s in suunnitelmat %}
+  <tr><td><a href="{{ s.get_absolute_url }}">{{ s.nimi }}</a></td><td class="mono">{{ s.alku|date:"d.m. H:i" }} – {{ s.loppu|date:"d.m. H:i" }}</td>
+    <td class="nro">{{ s.ikkunoita }}</td><td class="mono">{{ s.muokattu|date:"Y-m-d H:i" }}Z {{ s.muokkaaja|default:"" }}</td>
+    <td><form method="post" action="{% url 'suunnittelu:poista' harjoitus.tunnus s.pk %}" class="inline">{% csrf_token %}<button class="vaara pieni" data-varmista="Poistetaanko suunnitelma {{ s.nimi }}? Julkaistut viestiperusteet säilyvät.">Poista</button></form></td></tr>
+  {% empty %}<tr><td colspan="5" class="heikko">Ei suunnitelmia.</td></tr>
+  {% endfor %}
+</table></div>
+<form method="post" class="kortti lomake inline-lomake">{% csrf_token %}
+  <label for="uusi-nimi">Uusi suunnitelma</label>
+  <input type="text" name="nimi" id="uusi-nimi" placeholder="esim. Viestiperusteet v2" maxlength="100">
+  <button>Luo</button>
+  <span class="heikko">Aika otetaan harjoituksen ajasta ja etenemisarvio vuodenajasta. Molempia voi muuttaa.</span>
+</form>
+{% endblock %}

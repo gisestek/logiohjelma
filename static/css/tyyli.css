@@ -226,3 +226,52 @@ label.valinta { display: inline-flex !important; gap: .35rem; align-items: cente
 .hata-ohje { background: #fde2e2; border-left: 4px solid var(--virhe); padding: .5rem .8rem; border-radius: 4px; margin: .4rem 0; }
 .yhteenveto table { font-size: .9rem; }
 tr.varoitus td { background: #fde2e2; }
+
+/* Viestiperusteiden suunnittelu */
+.suunnittelupohja { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+.suunnittelupohja:has(.ikkunapaneeli[hidden]) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1000px) { .suunnittelupohja { grid-template-columns: minmax(0, 1fr); } }
+.kaavio-kortti { padding: .6rem; margin: 0; }
+.kaavio-ohje { font-size: .85rem; color: var(--heikko); margin: 0 .3rem .4rem; }
+.kaavio-vieritys { overflow-x: auto; }
+#kaavio { display: block; user-select: none; touch-action: none; cursor: crosshair; font-family: inherit; }
+.k-tausta { fill: #fbfcfd; stroke: #c9cfd8; }
+.k-vhf { fill: #f1f3f6; }
+.k-kaista { fill: #e9edf3; }
+.k-kaistanimi { font-size: 10px; fill: #7a8394; }
+.k-ruudukko { stroke: #e3e7ec; stroke-width: 1; }
+.k-paivaraja { stroke: #9aa3b0; stroke-width: 1.5; }
+.k-akseli { font-size: 11px; fill: #4a5263; }
+.k-paiva { font-weight: 600; }
+.k-nvis { fill: rgba(46, 160, 67, .13); }
+.k-fof2 { fill: none; stroke: #2e7d32; stroke-width: 1.6; }
+.k-fot { fill: none; stroke: #b26a00; stroke-width: 1.3; }
+.k-nyt { stroke: #c62828; stroke-width: 1.5; }
+.k-ikkuna { cursor: grab; }
+.k-ikkuna rect { stroke: rgba(0,0,0,.35); stroke-width: 1; opacity: .9; }
+.k-ikkuna.varoitus rect { stroke: #c62828; stroke-width: 2.5; }
+.k-ikkuna.valittu rect { stroke: #111; stroke-width: 2.5; opacity: 1; }
+.k-ikkunateksti { font-size: 10px; fill: #fff; font-weight: 600; pointer-events: none; }
+.k-selite { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .85rem; color: var(--heikko); margin: .4rem .3rem 0; }
+.k-selite i { display: inline-block; width: 22px; height: 10px; vertical-align: middle; }
+.k-selite .s-nvis { background: rgba(46, 160, 67, .25); border-top: 2px solid #2e7d32; }
+.k-selite .s-fot { border-top: 2px dashed #b26a00; height: 0; }
+.k-selite .s-kaista { background: #e9edf3; }
+.k-selite .s-varoitus { border: 2.5px solid #c62828; background: #8aa; height: 8px; border-radius: 3px; }
+.ikkunapaneeli { margin: 0; position: sticky; top: .5rem; }
+.ikkunapaneeli h2 { margin-top: 0; font-size: 1.1rem; }
+.ruudukko.kaksi { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.k-selite span { white-space: nowrap; }
+.ikkunapaneeli input, .ikkunapaneeli select { min-width: 0; max-width: 100%; }
+.asemavalinta { border: 0; padding: 0; margin: 0 0 .6rem; }
+.asemavalinta legend { font-weight: 600; font-size: .9em; }
+.varoituslista { color: var(--virhe); padding-left: 1.1rem !important; list-style: disc !important; font-size: .9rem; }
+.varoitusteksti { color: var(--virhe); font-size: .85rem; }
+#taulu tr[data-ikkuna] { cursor: pointer; }
+.fof2-ruudukko { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .3rem; margin-bottom: .8rem; }
+.fof2-ruudukko label { font-size: .8rem; font-weight: 600; text-align: center; }
+.fof2-ruudukko input { width: 100%; padding: .25rem; text-align: center; }
+@media (max-width: 700px) { .fof2-ruudukko { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.asetukset summary { cursor: pointer; }
+.inline-lomake { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.inline-lomake input[type=text] { width: auto; flex: 1; min-width: 200px; }

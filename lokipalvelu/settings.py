@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "tiedotteet",
     "ohjeet",
     "lomakkeet",
+    "suunnittelu",
 ]
 
 MIDDLEWARE = [

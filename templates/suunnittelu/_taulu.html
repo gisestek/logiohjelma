@@ -1,0 +1,18 @@
+{% if taulu.varoituksia %}<p class="virheilmoitus">{{ taulu.varoituksia }} ikkunassa taajuus on yli arvioidun käyttötaajuuden. Ne on merkitty punaisella.</p>{% endif %}
+<h2>Yhteysaikataulu</h2>
+<div class="taulukko"><table>
+  <tr><th>Alku (UTC)</th><th>Loppu</th><th>Kanava</th><th class="nro">MHz</th><th>Laji</th><th>Johtoasema</th><th>Osallistujat</th><th class="nro">Väli km</th><th>Käyttö</th><th>Huomiot</th></tr>
+  {% for r in taulu.aikataulu %}
+  <tr{% if r.varoitukset %} class="varoitus" title="{{ r.varoitukset|join:' ' }}"{% endif %} data-ikkuna="{{ r.ikkuna.pk }}">
+    <td class="mono">{{ r.ikkuna.alku|date:"d.m. H:i" }}</td><td class="mono">{{ r.ikkuna.loppu|date:"H:i" }}</td>
+    <td>{{ r.kanava }}</td><td class="nro mono">{{ r.taajuus }}</td><td>{{ r.ikkuna.lahetelaji }}{% if r.ikkuna.alilaji %} {{ r.ikkuna.alilaji }}{% endif %}</td>
+    <td>{{ r.ikkuna.johtoasema.tunnus|default:"" }}</td><td>{{ r.osallistujat }}</td><td class="nro">{{ r.vali|default_if_none:"" }}</td>
+    <td>{{ r.ikkuna.kaytto }}</td><td>{{ r.ikkuna.huom }}{% if r.varoitukset %}<div class="varoitusteksti">{{ r.varoitukset|join:" " }}</div>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="10" class="heikko">Ei ikkunoita. Piirrä ensimmäinen vetämällä kuvaan.</td></tr>
+  {% endfor %}
+</table></div>
+<h2>Taajuudet ja kanavat</h2>
+<div class="taulukko"><table>
+  <tr><th>Kanava</th><th class="nro">MHz</th><th>Laji</th><th>Käyttö</th><th>Aikaikkunat (UTC)</th></tr>
+  {% for t in taulu.taajuudet %}<tr><td>{{ t.kanava }}</td><td class="nro mono">{{ t.taajuus }}</td><td>{{ t.laji }}{% if t.alilaji %} {{ t.alilaji }}{% endif %}</td><td>{{ t.kaytot|join:"; " }}</td><td class="mono">{{ t.ajat|join:", " }}</td></tr>{% endfor %}
+</table></div>

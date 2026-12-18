@@ -146,6 +146,7 @@ class Command(BaseCommand):
             self._tiedotteet(h, asemat)
             self._loki(h, asemat, rnd)
             _lomakkeet_data(self, h, asemat, rnd)
+            _suunnitelma(h, asemat)
             vahvistus.yhdista_asemiin(h)
         vahvistettuja = h.yhteydet.filter(pari__isnull=False).count()
         self.stdout.write(self.style.SUCCESS(
@@ -510,6 +511,38 @@ def _lomakkeet_data(self, h, asemat, rnd):
                     huom={"ruokailu": "Retkiateria", "uni": "Teltassa, kylmä"}.get(toiminta, ""),
                 )
                 hetki = loppu
+
+
+def _suunnitelma(h, asemat):
+    """Viestiperusteiden suunnitelma samoista kanavista kuin esimerkkitaulukossa."""
+    from suunnittelu.models import Viestiikkuna, Viestisuunnitelma
+
+    s = Viestisuunnitelma.objects.create(harjoitus=h, nimi="Viestiperusteet v2 (luonnos)", alku=ALKU, loppu=LOPPU,
+                                         kausi="kevat", sfi=140, etaisyydet="100, 300, 500")
+    nimella = {a.tunnus: a for a in asemat}
+    lappi, soda = nimella["LAPPI"], nimella["SODA"]
+    paiva = [
+        # (alku h, loppu h, MHz, kanava, laji, alilaji, käyttö, johtoasema, osallistujat)
+        (6, 16, "3.643", "K1", "SSB", "USB", "Pääpuheyhteys, verkko LAPPI", lappi, []),
+        (6, 18, "3.578", "K2", "VARA HF", "", "Datayhteys, viestit ja tiedostot", lappi, []),
+        (10, 14, "7.074", "K4", "FT8", "", "Yhteysvälien testaus", None, []),
+        (12, 13, "5.3725", "K3", "SSB", "USB", "Varataajuuden testaus, pitkät välit", soda,
+         [nimella["IVALO"], nimella["KILPI"], nimella["KITTI"]]),
+        (16, 24, "1.960", "K5", "SSB", "LSB", "Yöyhteys, maa-aalto", lappi, []),
+        (0, 6, "1.960", "K5", "SSB", "LSB", "Yöyhteys, maa-aalto", lappi, []),
+        (6, 18, "145.500", "K6", "FM", "", "Paikallinen VHF asemalla", None, []),
+    ]
+    paiva_alku = ALKU.replace(hour=0)
+    for n in range(2):
+        for a, l, f, kanava, laji, ali, kaytto, johto, osallistujat in paiva:
+            alku = paiva_alku + timedelta(days=n, hours=a)
+            loppu = paiva_alku + timedelta(days=n, hours=l)
+            if loppu <= ALKU or alku >= LOPPU:
+                continue
+            i = Viestiikkuna.objects.create(suunnitelma=s, alku=max(alku, ALKU), loppu=min(loppu, LOPPU),
+                                            taajuus_mhz=Decimal(f), kanava=kanava, lahetelaji=laji, alilaji=ali,
+                                            kaytto=kaytto, johtoasema=johto)
+            i.asemat.set(osallistujat)
 
 
 def _kanava(tunti, rnd):

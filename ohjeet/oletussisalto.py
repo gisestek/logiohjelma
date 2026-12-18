@@ -165,6 +165,30 @@ Jokainen kirjaa oman kuormituksensa: päivystys, ajo, uni, lepo, ruokailu, raken
 ## A5-vihkon tulostus {#vihko}
 **Lomakkeet → Tulosta A5-vihko**: valitse asema, lomakkeet ja sivumäärä. Jokaisella sivulla on harjoituksen kuvake ja nimi, jotta eri harjoitusten laput eivät mene sekaisin. Tulosta A5-paperille tai A4-arkille tulostimen vihko- (booklet) asetuksella. Selaimen tulostusikkunasta saa myös PDF:n.
 """),
+    ("suunnittelu", "Viestiperusteiden suunnittelu", 65, """
+Harjoituksen johto voi suunnitella viestiperusteet graafisesti: **Viestiperusteet → Suunnittele viestiperusteet graafisesti** tai harjoituksen sivulta. Luonnokset näkyvät vain johdolle, kunnes ne julkaistaan.
+
+## Kaavio {#kaavio}
+Vaaka-akselilla on aika (UTC), pystyakselilla taajuus logaritmisena 1,5–30 MHz. VHF/UHF-ikkunat näkyvät ylimmällä rivillä. Harmaat vyöt ovat amatöörikaistoja.
+- **Vihreä alue** on taajuudet foF2:n alapuolella. Niillä NVIS eli lähes pystysuora heijastus toimii, ja lyhyetkin välit (alle n. 300 km) saadaan.
+- **Katkoviivat** ovat arvioitu käyttötaajuus (FOT, 85 % MUF:sta) asetuksissa valituille väleille. Pidemmillä väleillä voi käyttää korkeampaa taajuutta.
+- Punainen viiva on nykyhetki.
+
+## Ikkunan piirtäminen {#piirto}
+1. **Vedä** tyhjään kohtaan vaakasuunnassa haluamallesi taajuudelle. Aika pyöristyy 15 minuuttiin. Jos aloitat vedon olemassa olevan ikkunan taajuuden kohdalta, uusi ikkuna saa saman taajuuden ja kanavan.
+2. Täydennä oikealle aukeavaan paneeliin tarkka taajuus, lähetelaji, käyttö, **johtoasema** ja **osallistujat** listoilta ja tallenna.
+3. **Raahaa** ikkunaa siirtääksesi sitä ajassa tai taajuudessa. **Klikkaa** ikkunaa tai taulukon riviä muokataksesi.
+4. **Toista 1. vuorokausi koko ajalle** kopioi ensimmäisen vuorokauden aikataulun seuraaville päiville.
+
+## Varoitukset {#varoitukset}
+Ikkuna merkitään punaisella, jos sen taajuus on jollain tunnilla yli arvioidun käyttötaajuuden. Tarkastelu tehdään johtoaseman ja osallistujien **lyhimmälle yli 40 km välille**, koska MUF kasvaa etäisyyden mukana ja lyhin väli putoaa ensimmäisenä katvealueelle. Alle 40 km välit hoituvat yleensä maa-aallolla. Välin voi myös antaa käsin.
+
+## Etenemisarvio {#eteneminen}
+Arvio on **karkea malli**, ei ennuste: foF2:n tyypillinen vuorokausivaihtelu pohjoisessa vuodenajan ja auringon aktiivisuuden (SFI) mukaan. Ennen harjoitusta arvot kannattaa korvata mitatuilla, esimerkiksi Sodankylän ionosondin edellisten päivien tunnittaisilla foF2-arvoilla. Syötä ne kohtaan **Asetukset ja etenemisarvio** ja kirjaa lähde. Palvelu ei hae mitään verkosta.
+
+## Taulukot, vienti ja julkaisu {#julkaisu}
+Kaavion alla on yhteysaikataulu ja kanavalista. Kanavat (K1, K2…) numeroidaan automaattisesti, jos niitä ei anna itse. **Vie Exceliin** tekee luonnoksen viestiperusteiden muotoon. **Julkaise viestiperusteiksi** tallentaa sen uudeksi viestiperusteiden versioksi, jonka kaikki osallistujat näkevät. Aiemmat versiot säilyvät.
+"""),
     ("johto", "Ohje harjoituksen johdolle ja ylläpitäjille", 70, """
 ## Harjoituksen perustaminen {#perustaminen}
 1. **Ylläpito → Käyttäjät**: luo tunnukset osallistujille.
